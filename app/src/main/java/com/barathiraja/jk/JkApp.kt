@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.barathiraja.jk.ui.Strings
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -132,6 +133,10 @@ class JkApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Text for code outside screens comes from strings.xml in the phone's language.
+        // getString(id, *args) always runs String.format, so a plain text with a % sign ("20% off") would throw.
+        Strings.source = { id, args -> if (args.isEmpty()) getString(id) else getString(id, *args) }
+        Strings.pluralSource = { id, n -> resources.getQuantityString(id, n, n) }
         container = AppContainer(this)
         Reminders.createChannel(this)
         // Alarms die with a force-stop or OEM kill, and settings change on restore or sign-out: keep them in sync.

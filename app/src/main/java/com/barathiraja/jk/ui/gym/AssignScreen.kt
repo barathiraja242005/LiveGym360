@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +99,9 @@ import com.barathiraja.jk.ui.components.RedButton
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
+import com.barathiraja.jk.gym.MAX_SETS
+import com.barathiraja.jk.gym.MAX_EXERCISES
+import androidx.compose.ui.res.pluralStringResource
 
 private val weekday = DateTimeFormatter.ofPattern("EEE")
 private val month = DateTimeFormatter.ofPattern("MMM")
@@ -108,7 +115,7 @@ private fun defaultExercise(id: String): AssignedExercise {
 }
 
 private fun autoTitle(list: List<AssignedExercise>): String =
-    list.mapNotNull { e -> BodyPart.entries.firstOrNull { it.name == e.bodyPart }?.label }.distinct().take(3).joinToString(" + ").ifBlank { "Workout" }
+    list.mapNotNull { e -> BodyPart.entries.firstOrNull { it.name == e.bodyPart }?.label }.distinct().take(3).joinToString(" + ").ifBlank { Strings.get(R.string.workout) }
 
 /** Keeps a list of plain values (strings, numbers) across rotation. */
 private fun <T : Any> stateListSaver(): Saver<SnapshotStateList<T>, Any> =
@@ -164,20 +171,20 @@ fun AssignScreen(memberUid: String, gvm: GymViewModel, nav: NavHostController) {
 
     Column(Modifier.fillMaxSize().background(Jk.Paper)) {
         Column(Modifier.weight(1f)) {
-            BackScreen("Assign workout", onBack = { nav.popBackStack() }) {
-                item { StepHeading(1, "Who", if (chosen.isEmpty()) null else plural(chosen.size, "member")) }
+            BackScreen(stringResource(R.string.assign_workout), onBack = { nav.popBackStack() }) {
+                item { StepHeading(1, stringResource(R.string.who), if (chosen.isEmpty()) null else pluralStringResource(R.plurals.members, chosen.size, chosen.size)) }
                 item { WhoPicker(members, chosen) }
-                item { StepHeading(2, "When", if (finalDays.isEmpty()) null else plural(finalDays.size, "day")) }
+                item { StepHeading(2, Strings.get(R.string.when_label), if (finalDays.isEmpty()) null else pluralStringResource(R.plurals.days, finalDays.size, finalDays.size)) }
                 item { WhenPicker(today, days, weekly) { weekly = it } }
-                item { StepHeading(3, "Workout", null) }
+                item { StepHeading(3, stringResource(R.string.workout), null) }
                 if (exercises.isEmpty()) {
                     PlanLibrary.plans.forEach { plan ->
                         item(key = plan.name) { PlanStrip(plan, ::loadPlan) }
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PlainButton("My templates", { showTemplates = true }, Modifier.weight(1f))
-                            PlainButton("Build my own", { picking = true }, Modifier.weight(1f), icon = Icons.Filled.Add)
+                            PlainButton(stringResource(R.string.my_templates), { showTemplates = true }, Modifier.weight(1f))
+                            PlainButton(stringResource(R.string.build_my_own), { picking = true }, Modifier.weight(1f), icon = Icons.Filled.Add)
                         }
                     }
                 } else {
@@ -189,7 +196,7 @@ fun AssignScreen(memberUid: String, gvm: GymViewModel, nav: NavHostController) {
                     item {
                         CardBox(padding = 14.dp) {
                             OutlinedTextField(note, { note = it.take(400) }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 5,
-                                label = { Text("Note for your members") }, placeholder = { Text("e.g. Slow, controlled reps today") })
+                                label = { Text(stringResource(R.string.note_for_your_members)) }, placeholder = { Text(stringResource(R.string.e_g_slow_controlled_reps_today)) })
                         }
                     }
                     item {
@@ -205,9 +212,12 @@ fun AssignScreen(memberUid: String, gvm: GymViewModel, nav: NavHostController) {
                             }
                         }
                     }
-                    item { PlainButton("Add exercise", { picking = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.Add) }
                     item {
-                        PlainButton("Save as template", { gvm.saveTemplate(title.ifBlank { autoTitle(exercises) }, exercises.toList()) },
+                        if (exercises.size < MAX_EXERCISES) PlainButton(stringResource(R.string.add_exercise), { picking = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
+                        else Text(stringResource(R.string.exercises_is_the_most_one_workout, MAX_EXERCISES), style = plex(14.sp), color = Jk.Muted)
+                    }
+                    item {
+                        PlainButton(stringResource(R.string.save_as_template), { gvm.saveTemplate(title.ifBlank { autoTitle(exercises) }, exercises.toList()) },
                             Modifier.fillMaxWidth(), icon = Icons.Outlined.BookmarkBorder)
                     }
                 }
@@ -215,10 +225,10 @@ fun AssignScreen(memberUid: String, gvm: GymViewModel, nav: NavHostController) {
         }
         RedButton(
             when {
-                chosen.isEmpty() -> "Choose who"
-                days.isEmpty() -> "Choose a day"
-                exercises.isEmpty() -> "Pick a workout"
-                else -> "Assign to ${plural(chosen.size, "member")} · ${plural(finalDays.size, "day")}"
+                chosen.isEmpty() -> stringResource(R.string.choose_who)
+                days.isEmpty() -> stringResource(R.string.choose_a_day)
+                exercises.isEmpty() -> stringResource(R.string.pick_a_workout)
+                else -> stringResource(R.string.assign_to, Strings.plural(R.plurals.members, chosen.size), Strings.plural(R.plurals.days, finalDays.size))
             },
             onClick = { gvm.assign(title.ifBlank { autoTitle(exercises) }, chosen.toList(), finalDays, exercises.toList(), note) { nav.popBackStack() } },
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(56.dp),
@@ -257,7 +267,7 @@ private fun PlanStrip(plan: PlanLibrary.Plan, onPlan: (PlanLibrary.PlanDay) -> U
 private fun PlanDayTile(d: PlanLibrary.PlanDay, onClick: () -> Unit) {
     Column(
         Modifier.width(148.dp).height(156.dp).clip(RoundedCornerShape(20.dp)).background(Jk.Hero)
-            .clickable(onClickLabel = "Load ${d.day}, ${d.title}", onClick = onClick).padding(14.dp),
+            .clickable(onClickLabel = stringResource(R.string.load, d.day, d.title), onClick = onClick).padding(14.dp),
     ) {
         Text(d.day.uppercase(), style = plex(12.sp, FontWeight.Bold, tracking = 1.sp), color = Jk.RedOnDark)
         Text(d.title.uppercase(), Modifier.padding(top = 4.dp), style = plex(20.sp, FontWeight.Bold, line = 22.sp), color = Color.White,
@@ -265,7 +275,7 @@ private fun PlanDayTile(d: PlanLibrary.PlanDay, onClick: () -> Unit) {
         Text(d.focus, Modifier.padding(top = 4.dp), style = plex(12.sp, line = 16.sp), color = Jk.OnDarkSoft, maxLines = 2,
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
-        Text("${plural(d.exercises.size, "exercise")} · ${d.exercises.sumOf { it.sets.size }} sets", style = plex(12.sp, FontWeight.SemiBold),
+        Text(stringResource(R.string.sets_2, Strings.plural(R.plurals.exercises, d.exercises.size), d.exercises.sumOf { it.sets.size }), style = plex(12.sp, FontWeight.SemiBold),
             color = Jk.OnDarkMuted)
     }
 }
@@ -278,23 +288,23 @@ private fun WorkoutHeader(
     var renaming by rememberSaveable { mutableStateOf(false) }
     if (renaming) {
         var draft by rememberSaveable { mutableStateOf(name) }
-        AlertDialog(onDismissRequest = { renaming = false }, title = { Text("Workout name") },
+        AlertDialog(onDismissRequest = { renaming = false }, title = { Text(stringResource(R.string.workout_name)) },
             text = { OutlinedTextField(draft, { draft = it.take(40) }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { onRename(draft.trim()); renaming = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } })
+            confirmButton = { TextButton(onClick = { onRename(draft.trim()); renaming = false }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) } })
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Jk.Hero).padding(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f).padding(top = 10.dp), style = plex(22.sp, FontWeight.Bold, line = 27.sp), color = Color.White,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { renaming = true }) { Icon(Icons.Outlined.Edit, "Rename workout", tint = Jk.OnDarkSoft) }
+            IconButton(onClick = { renaming = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.rename_workout), tint = Jk.OnDarkSoft) }
         }
         // About 2½ minutes a set, rest included.
-        Text("${plural(exerciseCount, "exercise")} · $setCount sets · about ${(setCount * 2.5).roundToInt()} min",
+        Text(stringResource(R.string.sets_about_min, Strings.plural(R.plurals.exercises, exerciseCount), setCount, (setCount * 2.5).roundToInt()),
             Modifier.padding(top = 4.dp), style = plex(14.sp), color = Jk.OnDarkSoft)
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DarkPill("Change", onChange)
-            DarkPill("Clear", onClear)
+            DarkPill(stringResource(R.string.change), onChange)
+            DarkPill(stringResource(R.string.clear), onClear)
         }
     }
 }
@@ -314,16 +324,16 @@ private val rangeCue = Regex("""^\d+(?:–\d+)? sets of (\d+)–(\d+)""")
  */
 private fun setsLine(e: AssignedExercise): String {
     val s = e.sets
-    if (s.isEmpty()) return "No sets"
+    if (s.isEmpty()) return Strings.get(R.string.no_sets)
     val first = s.first()
     val reps = when {
         s.all { it.timed && it.seconds == first.seconds } -> "${s.size} × ${formatDuration(first.seconds.toLong())}"
-        s.any { it.timed } || s.any { it.reps != first.reps } -> plural(s.size, "set")
+        s.any { it.timed } || s.any { it.reps != first.reps } -> Strings.plural(R.plurals.sets, s.size)
         else -> rangeCue.find(e.cue)?.takeIf { it.groupValues[2].toInt() == first.reps }
             ?.let { m -> if (m.groupValues[1] == m.groupValues[2]) null else "${s.size} × ${m.groupValues[1]}–${m.groupValues[2]}" }
             ?: "${s.size} × ${first.reps}"
     }
-    return if (first.weightKg > 0f && s.all { it.weightKg == first.weightKg }) "$reps · ${weightLabel(first.weightKg, e.exerciseId)} kg" else reps
+    return if (first.weightKg > 0f && s.all { it.weightKg == first.weightKg }) Strings.get(R.string.kg_4, reps, weightLabel(first.weightKg, e.exerciseId)) else reps
 }
 
 /** The cue without the "4 sets of 6–8." the pill already shows. */
@@ -339,7 +349,7 @@ private fun ExerciseRow(
     onMoveUp: (() -> Unit)?, onRemove: () -> Unit, onChange: (AssignedExercise) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().animateContentSize()) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (expanded) "Close ${ex.name}" else "Edit ${ex.name}", onClick = onToggle)
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (expanded) stringResource(R.string.close_2, ex.name) else stringResource(R.string.edit_2, ex.name), onClick = onToggle)
             .heightIn(min = 76.dp).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", Modifier.width(30.dp), style = plex(24.sp, FontWeight.Bold), color = Jk.RedText)
             ExerciseDemo(ex, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)), animate = false)
@@ -365,10 +375,10 @@ private fun ExerciseRow(
                     onDelete = { onChange(e.copy(sets = e.sets.toMutableList().also { it.removeAt(si) })) }.takeIf { e.sets.size > 1 })
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PlainButton("Add set", { onChange(e.copy(sets = e.sets + (e.sets.lastOrNull() ?: SetSpec(12)))) }, icon = Icons.Filled.Add)
+                if (e.sets.size < MAX_SETS) PlainButton(stringResource(R.string.add_set), { onChange(e.copy(sets = e.sets + (e.sets.lastOrNull() ?: SetSpec(12)))) }, icon = Icons.Filled.Add)
                 Spacer(Modifier.weight(1f))
-                if (onMoveUp != null) IconButton(onClick = onMoveUp) { Icon(Icons.Filled.ArrowUpward, "Move ${ex.name} up", tint = Jk.Ink) }
-                IconButton(onClick = onRemove) { Icon(Icons.Outlined.Delete, "Remove ${ex.name}", tint = Jk.RedText) }
+                if (onMoveUp != null) IconButton(onClick = onMoveUp) { Icon(Icons.Filled.ArrowUpward, stringResource(R.string.move_up_2, ex.name), tint = Jk.Ink) }
+                IconButton(onClick = onRemove) { Icon(Icons.Outlined.Delete, stringResource(R.string.remove_2, ex.name), tint = Jk.RedText) }
             }
         }
     }
@@ -387,17 +397,17 @@ private fun StartFromSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Jk.Paper) {
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { Text("Start from", style = plex(21.sp, FontWeight.Bold), color = Jk.Ink, modifier = Modifier.padding(start = 4.dp)) }
+            item { Text(stringResource(R.string.start_from), style = plex(21.sp, FontWeight.Bold), color = Jk.Ink, modifier = Modifier.padding(start = 4.dp)) }
             items(PlanLibrary.plans, key = { it.name }) { plan -> PlanStrip(plan, onPlan) }
-            item { Heading("Your templates", if (templates.isEmpty()) "Build a workout and tap \"Save as template\" to keep it here." else null) }
+            item { Heading(stringResource(R.string.your_templates), if (templates.isEmpty()) stringResource(R.string.build_a_workout_and_tap_save) else null) }
             items(templates, key = { it.id }) { t ->
-                CardBox(onClick = { onTemplate(t) }, onClickLabel = "Load ${t.title}", padding = 12.dp) {
+                CardBox(onClick = { onTemplate(t) }, onClickLabel = stringResource(R.string.load_2, t.title), padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t.title, style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1)
-                            Text(plural(t.exercises.size, "exercise"), style = plex(13.sp), color = Jk.Muted)
+                            Text(pluralStringResource(R.plurals.exercises, t.exercises.size, t.exercises.size), style = plex(13.sp), color = Jk.Muted)
                         }
-                        IconButton(onClick = { onDelete(t) }) { Icon(Icons.Filled.Close, "Delete template ${t.title}", tint = Jk.Muted) }
+                        IconButton(onClick = { onDelete(t) }) { Icon(Icons.Filled.Close, stringResource(R.string.delete_template, t.title), tint = Jk.Muted) }
                     }
                 }
             }
@@ -409,14 +419,14 @@ private fun StartFromSheet(
 @Composable
 private fun WhoPicker(members: List<Person>, chosen: SnapshotStateList<String>) {
     if (members.isEmpty()) {
-        Text("You don't have members yet. Share your member code from the Members tab.",
+        Text(stringResource(R.string.you_don_t_have_members_yet),
             Modifier.padding(horizontal = 4.dp), style = plex(15.sp, line = 21.sp), color = Jk.Muted)
         return
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (members.size > 1) item {
             val all = chosen.size == members.size
-            PersonToggle("All", all, {
+            PersonToggle(stringResource(R.string.all), all, {
                 if (all) chosen.clear() else { chosen.clear(); chosen.addAll(members.map { it.uid }) }
             }) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(if (all) Jk.Hero else Tone.GOOD.fill), contentAlignment = Alignment.Center) {
@@ -461,7 +471,7 @@ private fun WhenPicker(today: Long, days: SnapshotStateList<Long>, weekly: Boole
                         .toggleable(on, onValueChange = { if (on) days.remove(d) else days.add(d) }).padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(if (i == 0) "TODAY" else date.format(weekday).uppercase(), style = plex(11.sp, FontWeight.Bold, tracking = 0.5.sp),
+                    Text(if (i == 0) stringResource(R.string.today) else date.format(weekday).uppercase(), style = plex(11.sp, FontWeight.Bold, tracking = 0.5.sp),
                         color = if (on) Jk.RedOnDark else Jk.Muted)
                     Text("${date.dayOfMonth}", style = plex(20.sp, FontWeight.Bold), color = if (on) Color.White else Jk.Ink)
                     Text(date.format(month), style = plex(11.sp), color = if (on) Jk.OnDarkSoft else Jk.Muted)
@@ -473,8 +483,8 @@ private fun WhenPicker(today: Long, days: SnapshotStateList<Long>, weekly: Boole
             Icon(Icons.Outlined.Repeat, null, Modifier.size(22.dp), tint = Jk.Ink)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Repeat weekly", style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink)
-                Text("Same days for the next 4 weeks", style = plex(13.sp), color = Jk.Muted)
+                Text(stringResource(R.string.repeat_weekly), style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink)
+                Text(stringResource(R.string.same_days_for_the_next_4), style = plex(13.sp), color = Jk.Muted)
             }
             Switch(weekly, onCheckedChange = null)
         }

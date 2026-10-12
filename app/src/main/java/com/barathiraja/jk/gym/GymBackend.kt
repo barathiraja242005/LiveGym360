@@ -46,4 +46,6 @@ interface GymBackend {
     suspend fun editGivenAward(gymId: String, id: String, title: String, note: String)
     suspend fun deleteGivenAward(gymId: String, id: String)
     suspend fun renameGym(gymId: String, name: String)
+    /** Sets the gym's logo (a small base64 JPEG), or removes it with null. */
+    suspend fun setGymLogo(gymId: String, logo: String?)
 }

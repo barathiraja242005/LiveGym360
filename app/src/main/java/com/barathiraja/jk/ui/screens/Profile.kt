@@ -1,7 +1,14 @@
 package com.barathiraja.jk.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import com.barathiraja.jk.ui.components.Avatar
-import com.barathiraja.jk.ui.components.BackScreen
+import com.barathiraja.jk.ui.components.JkPage
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Insights
+import com.barathiraja.jk.ui.member.AwardsWonCard
+import com.barathiraja.jk.ui.member.CoachCard
 import android.Manifest
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -77,67 +84,81 @@ fun ProfileScreen(vm: JkViewModel, nav: NavHostController, gvm: GymViewModel) {
         }
     }
 
-    BackScreen("Me", onBack = { nav.popBackStack() }) {
+    val me by gvm.me.collectAsStateWithLifecycle()
+    val gym by gvm.gym.collectAsStateWithLifecycle()
+    val mine by gvm.myWorkouts.collectAsStateWithLifecycle()
+    val coach = me?.let { gvm.trainerOf(it) }
+    // Only workouts already open can be replied on, so the latest note comes from today or before.
+    val lastNote = mine.filter { it.trainerNote.isNotBlank() && it.epochDay <= gvm.today }.maxByOrNull { it.epochDay }
+
+    // Test mode shows the made-up member; otherwise the name the member gave on this phone.
+    val shownName = (if (gvm.testMode) me?.name else p.name.ifBlank { me?.name }) ?: stringResource(R.string.you)
+
+    // The member's Me tab: who they are, their coach and awards, then progress and the leaderboard, then settings.
+    JkPage {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val pick = { pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                val gymPhoto = gvm.me.collectAsStateWithLifecycle().value?.photoUrl
                 // The photo picked on this phone wins; else the Google photo the gym shows; else the initial.
                 if (avatar == null) Box(
-                    Modifier.clip(CircleShape).clickable(onClickLabel = "Change photo", onClick = pick),
-                ) { PersonAvatar(gymPhoto, p.name, 80.dp) }
-                else Avatar(avatar, p.name, 80.dp, pick)
+                    Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.change_photo), onClick = pick),
+                ) { PersonAvatar(me?.photoUrl, shownName, 72.dp) }
+                else Avatar(avatar, shownName, 72.dp, pick)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(p.name.ifBlank { "You" }, style = plex(22.sp, FontWeight.Bold, line = 28.sp), color = Jk.Ink)
-                    Text("Tap the photo to change it", style = plex(14.sp), color = Jk.Muted)
+                    Text(shownName, style = plex(22.sp, FontWeight.Bold, line = 28.sp), color = Jk.Ink)
+                    Text(gym?.name ?: stringResource(R.string.my_gym), style = plex(14.sp), color = Jk.Muted)
                 }
             }
         }
+        item { CoachCard(coach, lastNote, gvm.today) { a -> nav.navigate(Routes.assigned(a.id)) } }
+        me?.let { m -> item { AwardsWonCard(gvm, m) } }
+        item {
+            LinkGroup(listOf(
+                Link(Icons.Outlined.Insights, stringResource(R.string.progress), stringResource(R.string.progress_link_sub)) { nav.navigate(Routes.PROGRESS) },
+                Link(Icons.Outlined.EmojiEvents, stringResource(R.string.leaderboard_and_awards), stringResource(R.string.leaderboard_link_sub)) {
+                    gvm.showRanksTab(0); nav.navigate(Routes.RANKS)
+                },
+            ))
+        }
+
+        item { Heading(stringResource(R.string.your_details)) }
         item {
             CardBox(padding = 16.dp) {
                 Column {
-                    Text("Your details", style = plex(17.sp, FontWeight.Bold), color = Jk.Ink)
-                    val bmi = Health.bmi(p.weightKg, p.heightCm)
-                    Detail("Goal", p.goal.label)
-                    Detail("Trains at", p.place.label)
-                    Detail("Age", "${p.age}")
-                    Detail("Height", "${p.heightCm.toInt()} cm")
-                    Detail("Weight", "%.1f kg".format(p.weightKg))
-                    Detail("BMI", "%.1f (%s)".format(bmi, Health.bmiCategory(bmi)))
-                    Detail("Daily calories", "${Health.targetCalories(p)} kcal")
-                    PlainButton("Edit details", { nav.navigate(Routes.EDIT_PROFILE) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+                    Detail(stringResource(R.string.goal), p.goal.label)
+                    Detail(stringResource(R.string.weight), "%.1f kg".format(p.weightKg))
+                    Detail(stringResource(R.string.daily_calories), stringResource(R.string.kcal, Health.targetCalories(p)))
+                    PlainButton(stringResource(R.string.edit_details), { nav.navigate(Routes.EDIT_PROFILE) }, Modifier.fillMaxWidth().padding(top = 12.dp))
                 }
             }
         }
 
-        item { Heading("Reminders") }
+        item { Heading(stringResource(R.string.reminders)) }
         item {
             CardBox(padding = 16.dp) {
                 Column {
-                    Toggle("Daily workout reminder", "Every day at %02d:%02d".format(s.reminderHour, s.reminderMinute), s.workoutReminder) {
+                    Toggle(stringResource(R.string.daily_workout_reminder), "Every day at %02d:%02d".format(s.reminderHour, s.reminderMinute), s.workoutReminder) {
                         if (it) enableReminder(s.copy(workoutReminder = true)) else vm.saveSettings(s.copy(workoutReminder = false))
                     }
                     TextButton(onClick = {
                         TimePickerDialog(context, { _, h, m ->
                             vm.saveSettings(vm.settings.value.copy(reminderHour = h, reminderMinute = m))
                         }, s.reminderHour, s.reminderMinute, true).show()
-                    }) { Text("Change time", style = plex(15.sp, FontWeight.SemiBold), color = Jk.RedText) }
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Jk.Line)
-                    Toggle("Voice coach", "Spoken cues during guided workouts", s.voiceCues) { vm.saveSettings(s.copy(voiceCues = it)) }
+                    }) { Text(stringResource(R.string.change_time), style = plex(15.sp, FontWeight.SemiBold), color = Jk.RedText) }
                 }
             }
         }
 
-        item { NavRow(Icons.AutoMirrored.Outlined.HelpOutline, "Help", "User guide and questions") { nav.navigate(Routes.HELP) } }
+        item { NavRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.help), stringResource(R.string.user_guide_and_questions)) { nav.navigate(Routes.HELP) } }
         // Leaving and signing out go last, away from everyday settings.
         run {
-            item { Heading("Account") }
+            item { Heading(stringResource(R.string.account)) }
             item { GymAccountCard(gvm) }
             // For trying the app out: a quiet link, last on the page, so members don't mistake it for a setting.
             if (!gvm.testMode) item {
                 TextButton(onClick = { gvm.setTestMode(true) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Try JK on a made-up gym (test mode)", style = plex(14.sp), color = Jk.Muted)
+                    Text(stringResource(R.string.try_jk_on_a_made_up), style = plex(14.sp), color = Jk.Muted)
                 }
             }
         }

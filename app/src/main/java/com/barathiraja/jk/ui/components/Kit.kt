@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -245,3 +246,8 @@ internal fun ProgressBar(fraction: Float, track: Color, color: Color, key: Any, 
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f) * k).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
     }
 }
+
+/** The language the screen is shown in; reading it here makes the screen redraw if the phone's language changes. */
+@Composable
+@ReadOnlyComposable
+fun appLocale(): java.util.Locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]

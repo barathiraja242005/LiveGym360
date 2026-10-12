@@ -41,7 +41,24 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   or the local debug key when that file doesn't exist (fine for your own phones, not for the Play Store).
 - `keystore.properties`: `storeFile=/path/to/jk-upload.jks`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`.
   Add that key's SHA-1 in Firebase. Switching keys means uninstalling the old app first (its local history goes).
-- `./gradlew testDebugUnitTest` runs 77 unit tests: scoring, awards, history sync, lifts, health maths, catalog, training engine, the test gym.
+- Award stories: winners can share their award to Instagram with the gym's logo (the owner adds it on Me). To open
+  Instagram's story editor directly, add `facebookAppId=<your Facebook App ID>` to `local.properties`; without it
+  Instagram's share screen opens instead, where Story is one of the choices.
+
+## Tests
+- **Unit tests** (88): `./gradlew testDebugUnitTest`. Scoring, awards, history sync, the save runner (offline writes
+  aren't lost), what each role sees through `GymSession` (run on the made-up gym), lifts, health maths, catalog, plans.
+- **Firestore rules** (24): `cd firestore-tests && npm install && npm test`. Starts the Firestore emulator with
+  `firestore.rules` and checks what each person may and may not do (needs Node and Java).
+- **UI tests on a phone** (3): owner approves a trainer, trainer makes a new code, member starts the coach's workout
+  and ticks a set. They run in test mode and put the phone's settings back afterwards:
+  ```
+  ./gradlew assembleDebug assembleDebugAndroidTest --no-configuration-cache
+  adb install -r app/build/outputs/apk/debug/app-debug.apk
+  adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+  adb shell am instrument -w com.barathiraja.jk.test/com.barathiraja.jk.JkTestRunner
+  ```
+- **CI**: every push runs the unit tests, lint, a release build and the rules tests (`.github/workflows/ci.yml`).
 
 ## Privacy and security
 - Firestore rules (`firestore.rules`): only the owner approves trainers; removals stick (only someone who left by
@@ -57,7 +74,8 @@ app/src/main/java/com/barathiraja/jk/
   JkApp.kt, MainActivity.kt   app container (manual DI): database, prefs, Firebase, test mode, phone wipe
   data/                       Room entities, DAO, database, UserPrefs, workout catalog, exercise library
   domain/                     Health maths, TrainingEngine (generated plans)
-  gym/                        Firestore repo, TestGym, models, Scoring, OwnerStats, Lifts, HistorySync, AwardsJob
+  gym/                        GymSession (live gym state), Saver (writes), Firestore repo, TestGym, models,
+                              Scoring, OwnerStats, Lifts, HistorySync, AwardsJob
   steps/                      step counter and its permission
   reminders/                  AlarmManager reminders + boot receiver
   ui/theme/                   palette (Jk), typography, Tone

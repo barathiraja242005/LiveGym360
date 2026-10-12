@@ -1,5 +1,8 @@
 package com.barathiraja.jk.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import com.barathiraja.jk.ui.components.BackScreen
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
@@ -49,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import coil3.compose.AsyncImage
-import com.barathiraja.jk.data.Articles
 import com.barathiraja.jk.data.BodyPhoto
 import com.barathiraja.jk.ui.JkViewModel
 import com.barathiraja.jk.ui.Routes
@@ -58,39 +59,6 @@ import com.barathiraja.jk.ui.components.Pill
 import com.barathiraja.jk.ui.components.SectionTitle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-
-@Composable
-fun ArticlesScreen(nav: NavHostController) {
-    BackScreen("Guides", onBack = { nav.popBackStack() }) {
-        items(Articles.all, key = { it.id }) { a ->
-            JkCard(Modifier.fillMaxWidth(), onClick = { nav.navigate(Routes.article(a.id)) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.AutoMirrored.Outlined.MenuBook)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(a.title, style = MaterialTheme.typography.titleMedium)
-                        Text("${a.category} · ${a.minutes} min read", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ArticleScreen(id: String, nav: NavHostController) {
-    val a = Articles.byId(id) ?: return
-    BackScreen(a.category, onBack = { nav.popBackStack() }) {
-        item { Text(a.title, style = MaterialTheme.typography.headlineSmall) }
-        item { Pill("${a.minutes} min read", MaterialTheme.colorScheme.primary) }
-        items(a.body) { p -> Text(p, style = MaterialTheme.typography.bodyLarge) }
-        item {
-            Text("General guidance only — not medical advice.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
-        }
-    }
-}
 
 private val photoFmt = DateTimeFormatter.ofPattern("d MMM yyyy")
 
@@ -107,29 +75,29 @@ fun PhotosScreen(vm: JkViewModel, nav: NavHostController) {
         }
     }
     deleting?.let { p ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove photo?") },
-            text = { Text("It's removed from JK only, not from your gallery.") },
-            confirmButton = { TextButton(onClick = { vm.deletePhoto(p.id); deleting = null }) { Text("Remove") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.remove_photo)) },
+            text = { Text(stringResource(R.string.it_s_removed_from_jk_only)) },
+            confirmButton = { TextButton(onClick = { vm.deletePhoto(p.id); deleting = null }) { Text(stringResource(R.string.remove)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } })
     }
 
-    BackScreen("Transformation", onBack = { nav.popBackStack() }) {
+    BackScreen(stringResource(R.string.transformation), onBack = { nav.popBackStack() }) {
         item {
             Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.AddAPhoto, null); Spacer(Modifier.width(8.dp)); Text("Add today's progress photo")
+                Icon(Icons.Filled.AddAPhoto, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_today_s_progress_photo))
             }
         }
         if (photos.size >= 2) {
-            item { SectionTitle("Before / after") }
+            item { SectionTitle(stringResource(R.string.before_after)) }
             item { CompareSlider(photos.first(), photos.last()) }
         } else {
             item {
-                Text("Take a photo in the same spot and lighting every couple of weeks. Once you have two, compare them side by side here.",
+                Text(stringResource(R.string.take_a_photo_in_the_same),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (photos.isNotEmpty()) item { SectionTitle("All photos (${photos.size})") }
+        if (photos.isNotEmpty()) item { SectionTitle(stringResource(R.string.all_photos, photos.size)) }
         items(photos.reversed(), key = { it.id }) { p ->
             JkCard(Modifier.fillMaxWidth()) {
                 AsyncImage(p.uri, null, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(12.dp)),
@@ -137,7 +105,7 @@ fun PhotosScreen(vm: JkViewModel, nav: NavHostController) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(LocalDate.ofEpochDay(p.epochDay).format(photoFmt) + (p.weightKg?.let { " · %.1f kg".format(it) } ?: ""),
                         Modifier.weight(1f))
-                    IconButton(onClick = { deleting = p }) { Icon(Icons.Outlined.Delete, "Remove") }
+                    IconButton(onClick = { deleting = p }) { Icon(Icons.Outlined.Delete, stringResource(R.string.remove)) }
                 }
             }
         }
@@ -149,10 +117,10 @@ private fun CompareSlider(before: BodyPhoto, after: BodyPhoto) {
     var split by remember { mutableFloatStateOf(0.5f) }
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp))) {
-            AsyncImage(after.uri, "After", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(after.uri, stringResource(R.string.after), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             val full = maxWidth
             Box(Modifier.fillMaxHeight().width(full * split).clipToBounds()) {
-                AsyncImage(before.uri, "Before", Modifier.width(full).fillMaxHeight(), contentScale = ContentScale.Crop,
+                AsyncImage(before.uri, stringResource(R.string.before), Modifier.width(full).fillMaxHeight(), contentScale = ContentScale.Crop,
                     alignment = Alignment.CenterStart)
             }
             Box(Modifier.padding(start = (full * split - 1.dp).coerceAtLeast(0.dp)).width(2.dp).fillMaxHeight()
@@ -160,8 +128,8 @@ private fun CompareSlider(before: BodyPhoto, after: BodyPhoto) {
         }
         Slider(split, { split = it })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Before · " + LocalDate.ofEpochDay(before.epochDay).format(photoFmt), style = MaterialTheme.typography.labelMedium)
-            Text("After · " + LocalDate.ofEpochDay(after.epochDay).format(photoFmt), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.before_2) + LocalDate.ofEpochDay(before.epochDay).format(photoFmt), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.after_2) + LocalDate.ofEpochDay(after.epochDay).format(photoFmt), style = MaterialTheme.typography.labelMedium)
         }
     }
 }

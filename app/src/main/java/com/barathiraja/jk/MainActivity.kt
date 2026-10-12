@@ -1,7 +1,6 @@
 package com.barathiraja.jk
 
 import android.os.Bundle
-import com.barathiraja.jk.steps.canCountSteps
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
@@ -59,7 +58,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (canCountSteps()) container.steps.start()
+        // Health Connect if allowed, else the sensor if allowed (StepTracker decides).
+        container.steps.start()
         // A new day may have started while the app was in the background.
         container.today()
         tvm.refreshToday()

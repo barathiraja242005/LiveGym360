@@ -9,7 +9,8 @@ enum class PersonStatus { PENDING, ACTIVE, REMOVED }
 
 enum class AssignStatus { ASSIGNED, IN_PROGRESS, DONE }
 
-data class Gym(val id: String, val name: String, val ownerUid: String, val gymCode: String)
+/** [logo] is the owner's logo as a small base64 JPEG (see [GymLogo]), shown on award stories; null until set. */
+data class Gym(val id: String, val name: String, val ownerUid: String, val gymCode: String, val logo: String? = null)
 
 data class Person(
     val uid: String,
@@ -88,6 +89,20 @@ data class GivenAward(
     val givenAt: Long,
 )
 
-/** The most reps and kilos one set can count for in scores and strength records. */
+/**
+ * Limits on a workout, the same ones firestore.rules checks (it can't loop, so it checks each position): the most
+ * exercises in a workout, sets in an exercise, and reps, kilos and seconds in one set.
+ */
+const val MAX_EXERCISES = 12
+const val MAX_SETS = 10
 const val MAX_REPS = 100
 const val MAX_KG = 500f
+const val MAX_SET_SECONDS = 3600
+
+/** A workout as a trainer sends it: within the limits above, nothing ticked yet. */
+fun withinLimits(exercises: List<AssignedExercise>): List<AssignedExercise> = exercises.take(MAX_EXERCISES).map { e ->
+    e.copy(sets = e.sets.take(MAX_SETS).map {
+        it.copy(done = false, reps = it.reps.coerceIn(0, MAX_REPS), weightKg = it.weightKg.coerceIn(0f, MAX_KG),
+            seconds = it.seconds.coerceIn(0, MAX_SET_SECONDS))
+    })
+}

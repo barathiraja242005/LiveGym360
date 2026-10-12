@@ -4,13 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,9 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
@@ -39,7 +29,6 @@ import com.barathiraja.jk.ui.theme.Good
 import com.barathiraja.jk.ui.theme.Watch
 import com.barathiraja.jk.ui.theme.Calm
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -105,54 +94,6 @@ fun Confetti(modifier: Modifier = Modifier, count: Int = 120) {
                 drawRect(colors[p[5].toInt() % colors.size], Offset(x - 6, y - 10), Size(12f, 20f))
             }
         }
-    }
-}
-
-/** Water bottle that fills to [fraction] with an animated wave surface. */
-@Composable
-fun WaterBottle(fraction: Float, modifier: Modifier = Modifier, color: Color = Accent) {
-    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
-        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart), label = "phase",
-    )
-    val level by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(800), label = "level")
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val neckW = w * 0.4f
-        val neckH = h * 0.12f
-        val r = w * 0.18f
-        val bottle = Path().apply {
-            moveTo((w - neckW) / 2, 0f)
-            lineTo((w + neckW) / 2, 0f)
-            lineTo((w + neckW) / 2, neckH)
-            quadraticTo(w, neckH, w, neckH + r)
-            lineTo(w, h - r)
-            quadraticTo(w, h, w - r, h)
-            lineTo(r, h)
-            quadraticTo(0f, h, 0f, h - r)
-            lineTo(0f, neckH + r)
-            quadraticTo(0f, neckH, (w - neckW) / 2, neckH)
-            close()
-        }
-        val top = h - (h - neckH) * level
-        val wave = Path().apply {
-            moveTo(0f, h)
-            lineTo(0f, top)
-            var x = 0f
-            while (x <= w) {
-                lineTo(x, top + sin(x / w * 2 * PI.toFloat() * 1.5f + phase) * h * 0.02f)
-                x += 4f
-            }
-            lineTo(w, h)
-            close()
-        }
-        drawPath(bottle, color.copy(alpha = 0.12f))
-        if (level > 0f) {
-            clipPath(bottle) {
-                drawPath(wave, color.copy(alpha = 0.85f))
-            }
-        }
-        drawPath(bottle, color, style = Stroke(width = 3f))
     }
 }
 

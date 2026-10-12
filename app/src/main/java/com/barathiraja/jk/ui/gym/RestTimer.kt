@@ -1,5 +1,8 @@
 package com.barathiraja.jk.ui.gym
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.animation.AnimatedVisibility
@@ -86,11 +89,11 @@ fun RestBar(clock: WorkoutClock, next: String?, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Rest", style = plex(17.sp, FontWeight.SemiBold), color = onSurface)
+                Text(stringResource(R.string.rest), style = plex(17.sp, FontWeight.SemiBold), color = onSurface)
                 if (next != null) Text(next, style = plex(13.sp), color = onSurface.copy(alpha = 0.75f))
             }
             TextButton(onClick = { clock.add(15) }) { Text("+15s", style = plex(15.sp, FontWeight.SemiBold), color = onSurface) }
-            TextButton(onClick = { clock.skip() }) { Text("Skip", style = plex(15.sp, FontWeight.SemiBold), color = Jk.Yellow) }
+            TextButton(onClick = { clock.skip() }) { Text(stringResource(R.string.skip), style = plex(15.sp, FontWeight.SemiBold), color = Jk.Yellow) }
         }
     }
 }

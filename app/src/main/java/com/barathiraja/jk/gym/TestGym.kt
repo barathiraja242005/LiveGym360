@@ -169,6 +169,7 @@ class TestGym(private val today: LocalDate = LocalDate.now()) : GymBackend {
 
     override suspend fun deleteGivenAward(gymId: String, id: String) { givenState.update { it - id } }
     override suspend fun renameGym(gymId: String, name: String) { gymState.update { it.copy(name = name) } }
+    override suspend fun setGymLogo(gymId: String, logo: String?) { gymState.update { it.copy(logo = logo) } }
 
     // ---------- helpers ----------
 

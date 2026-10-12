@@ -1,5 +1,8 @@
 package com.barathiraja.jk.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,7 +62,7 @@ fun BodyMap(parts: Collection<BodyPart>, modifier: Modifier = Modifier, height: 
                     }
                     if (BodyPart.CARDIO in parts) drawCircle(highlight.copy(alpha = 0.9f), 5f * s, Offset(57f * s, 54f * s)) // heart
                 }
-                Text(if (front) "Front" else "Back", style = MaterialTheme.typography.labelSmall,
+                Text(if (front) stringResource(R.string.front) else stringResource(R.string.back), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

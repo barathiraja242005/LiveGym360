@@ -1,5 +1,8 @@
 package com.barathiraja.jk.ui.member
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.barathiraja.jk.gym.AssignStatus
 import com.barathiraja.jk.gym.Assignment
+import com.barathiraja.jk.gym.GymSession
 import com.barathiraja.jk.ui.GymViewModel
 import com.barathiraja.jk.ui.Routes
 import com.barathiraja.jk.ui.components.LocalNavBarInset
@@ -52,7 +56,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import androidx.compose.ui.text.style.TextAlign
 import com.barathiraja.jk.ui.components.CardBox
 import com.barathiraja.jk.ui.components.Heading
@@ -62,6 +65,7 @@ import com.barathiraja.jk.ui.gym.AssignmentCard
 import com.barathiraja.jk.ui.gym.TodayWorkoutCard
 import com.barathiraja.jk.ui.gym.dayLabel
 import com.barathiraja.jk.ui.gym.look
+import com.barathiraja.jk.ui.components.appLocale
 
 /**
  * A gym member's training plan: the week of workouts their coach sent, a day picked from the strip, and every
@@ -71,17 +75,16 @@ import com.barathiraja.jk.ui.gym.look
 @Composable
 fun MemberPlanTab(gvm: GymViewModel, nav: NavHostController) {
     val me by gvm.me.collectAsStateWithLifecycle()
-    val assignments by gvm.assignments.collectAsStateWithLifecycle()
+    val mine by gvm.myWorkouts.collectAsStateWithLifecycle()
     val m = me ?: return
     val today = gvm.today
-    val mine = assignments.filter { it.memberUid == m.uid }
     val byDay = mine.groupBy { it.epochDay }
     val coach = gvm.trainerOf(m)
     var selected by rememberSaveable { mutableLongStateOf(today) }
     val weekStart = LocalDate.ofEpochDay(selected).with(DayOfWeek.MONDAY).toEpochDay()
     // Only weeks the app has loaded: last month through the next two.
     val first = LocalDate.ofEpochDay(today).minusMonths(1).withDayOfMonth(1).with(DayOfWeek.MONDAY).toEpochDay()
-    val last = today + GymViewModel.SCHEDULE_DAYS - 6
+    val last = today + GymSession.SCHEDULE_DAYS - 6
     val past = mine.filter { it.epochDay < today }.sortedByDescending { it.epochDay }
 
     LazyColumn(
@@ -96,12 +99,12 @@ fun MemberPlanTab(gvm: GymViewModel, nav: NavHostController) {
                 onPick = { selected = it })
         }
         val day = byDay[selected].orEmpty().sortedBy { if (it.done) 1 else 0 }
-        if (day.isEmpty()) item { NoWorkoutDay(selected, today, coach?.firstName) }
+        if (day.isEmpty()) item { NoWorkoutDay(selected, today, coach?.firstName, firstPlan = mine.isEmpty()) }
         items(day, key = { it.id }) { a ->
             TodayWorkoutCard(a, coach?.firstName.orEmpty(), gvm.restSec, today) { nav.navigate(Routes.assigned(a.id)) }
         }
         if (past.isNotEmpty()) {
-            item { Heading("Past workouts", "Tap one to see the sets and weights you did.") }
+            item { Heading(stringResource(R.string.past_workouts), stringResource(R.string.tap_one_to_see_the_sets)) }
             items(past, key = { "p" + it.id }) { a -> AssignmentCard(a, today, onClick = { nav.navigate(Routes.assigned(a.id)) }) }
         }
     }
@@ -119,25 +122,25 @@ private fun WeekPicker(
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onWeek(-7) }, enabled = canBack) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous week", tint = if (canBack) Jk.Ink else Jk.Line)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.previous_week), tint = if (canBack) Jk.Ink else Jk.Line)
                 }
                 val label = when (weekStart) {
-                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() -> "This week"
-                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() + 7 -> "Next week"
-                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() - 7 -> "Last week"
+                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() -> stringResource(R.string.this_week)
+                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() + 7 -> stringResource(R.string.next_week)
+                    LocalDate.ofEpochDay(today).with(DayOfWeek.MONDAY).toEpochDay() - 7 -> stringResource(R.string.last_week)
                     else -> LocalDate.ofEpochDay(weekStart).format(monthDay) + " – " + LocalDate.ofEpochDay(weekStart + 6).format(monthDay)
                 }
                 Text(label, Modifier.weight(1f), style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink,
                     textAlign = TextAlign.Center)
                 IconButton(onClick = { onWeek(7) }, enabled = canForward) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next week", tint = if (canForward) Jk.Ink else Jk.Line)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.next_week), tint = if (canForward) Jk.Ink else Jk.Line)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 (weekStart..weekStart + 6).forEach { d -> DayCell(d, d == selected, d == today, byDay[d].orEmpty(), today) { onPick(d) } }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), horizontalArrangement = Arrangement.Center) {
-                Legend(Jk.Yellow, "Done"); Legend(Jk.Ink, "To do"); Legend(Jk.RedText, "Missed")
+                Legend(Jk.Yellow, stringResource(R.string.done)); Legend(Jk.Ink, stringResource(R.string.to_do)); Legend(Jk.RedText, stringResource(R.string.missed))
             }
         }
     }
@@ -152,8 +155,8 @@ private fun DayCell(day: Long, isSelected: Boolean, isToday: Boolean, list: List
         day < today && list.none { it.status == AssignStatus.IN_PROGRESS } -> Jk.RedText
         else -> Jk.Ink
     }
-    val words = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()) +
-        when { mark == null -> ", no workout"; list.all { it.done } -> ", done"; day < today -> ", missed"; else -> ", workout" }
+    val words = date.dayOfWeek.getDisplayName(TextStyle.FULL, appLocale()) +
+        when { mark == null -> stringResource(R.string.no_workout); list.all { it.done } -> stringResource(R.string.done_5); day < today -> stringResource(R.string.missed_2); else -> stringResource(R.string.workout_2) }
     Column(
         Modifier.size(width = 42.dp, height = 70.dp).clip(RoundedCornerShape(14.dp))
             .background(if (isSelected) Jk.Ink else Color.Transparent)
@@ -162,7 +165,7 @@ private fun DayCell(day: Long, isSelected: Boolean, isToday: Boolean, list: List
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         val fg = if (isSelected) Jk.OnInk else Jk.Ink
-        Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2), style = plex(12.sp, FontWeight.Medium),
+        Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale()).take(2), style = plex(12.sp, FontWeight.Medium),
             color = if (isSelected) fg else if (isToday) Jk.RedText else Jk.Muted)
         Text("${date.dayOfMonth}", style = plex(17.sp, FontWeight.Bold), color = fg)
         Spacer(Modifier.height(4.dp))
@@ -188,21 +191,23 @@ private fun Legend(color: Color, text: String) {
 
 /** A day the coach sent nothing for: say so plainly, and for today, that rest is part of training. */
 @Composable
-private fun NoWorkoutDay(day: Long, today: Long, coach: String?) {
-    val who = coach?.let { "Coach $it" } ?: "Your coach"
+private fun NoWorkoutDay(day: Long, today: Long, coach: String?, firstPlan: Boolean) {
+    val who = coach?.let { stringResource(R.string.coach_3, it) } ?: stringResource(R.string.your_coach)
     CardBox(Modifier.heightIn(min = 96.dp)) {
         Column {
             val label = dayLabel(day, today)
             Text(when {
-                day == today -> "Rest day"
-                day == today + 1 || day == today - 1 -> "No workout ${label.lowercase()}"
-                else -> "No workout on $label"
+                firstPlan -> stringResource(R.string.your_first_workout_is_on_its)
+                day == today -> stringResource(R.string.rest_day_2)
+                day == today + 1 || day == today - 1 -> stringResource(R.string.no_workout_2, label.lowercase())
+                else -> stringResource(R.string.no_workout_on, label)
             },
                 style = plex(17.sp, FontWeight.Bold), color = Jk.Ink)
             Text(when {
-                day == today -> "$who hasn't set a workout for today. Recovery is part of training: stretch, walk, drink water."
-                day > today -> "$who hasn't set one yet. New workouts show up here as soon as they're sent."
-                else -> "Nothing was set for this day."
+                firstPlan -> stringResource(R.string.first_plan_coming, who)
+                day == today -> stringResource(R.string.hasn_t_set_a_workout_for, who)
+                day > today -> stringResource(R.string.hasn_t_set_one_yet_new, who)
+                else -> stringResource(R.string.nothing_was_set_for_this_day)
             }, Modifier.padding(top = 4.dp), style = plex(15.sp, line = 21.sp), color = Jk.Muted)
         }
     }

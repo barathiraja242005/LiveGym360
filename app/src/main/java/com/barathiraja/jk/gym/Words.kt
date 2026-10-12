@@ -5,9 +5,6 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestoreException
 
-/** "1 workout", "3 workouts". */
-fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
-
 /**
  * "_S. Janarthanan_" -> "S. Janarthanan", "KOUNDAR BARATHIRAJA" -> "Koundar Barathiraja",
  * "Barathiraja K 2023-2027" -> "Barathiraja K" (college accounts add the batch years).

@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +58,7 @@ import com.barathiraja.jk.ui.components.StatusChip
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
+import androidx.compose.ui.res.pluralStringResource
 
 /*
  * The owner's Home answers two questions and nothing else: "how is my gym doing today?" (the black card) and
@@ -70,7 +75,7 @@ fun OwnerHomeScreen(gvm: GymViewModel, nav: NavHostController) {
     var rejecting by remember { mutableStateOf<Person?>(null) }
     var choosingFor by remember { mutableStateOf<Person?>(null) }
     var showAll by rememberSaveable { mutableStateOf(false) }
-    val gymName = gym?.name ?: "your gym"
+    val gymName = gym?.name ?: stringResource(R.string.your_gym)
 
     JkPage {
         item { GreetingHeader(me) }
@@ -85,10 +90,10 @@ fun OwnerHomeScreen(gvm: GymViewModel, nav: NavHostController) {
             d.idle.filter { i -> orphans.none { it.uid == i.member.uid } }.map { Need.Away(it) }
 
         item {
-            Heading("Needs you", if (needs.isEmpty()) null else
-                "${if (needs.size == 1) "1 person" else "${needs.size} people"} to say yes to or check on.")
+            Heading(stringResource(R.string.needs_you), if (needs.isEmpty()) null else
+                stringResource(R.string.to_say_yes_to_or_check, if (needs.size == 1) Strings.get(R.string.s_1_person) else Strings.get(R.string.people_2, needs.size)))
         }
-        if (needs.isEmpty()) item { AllClearCard("No one is waiting to join and every member trained this week.") }
+        if (needs.isEmpty()) item { AllClearCard(stringResource(R.string.no_one_is_waiting_to_join)) }
         else item {
             val rows = needs.map { n ->
                 when (n) {
@@ -105,22 +110,22 @@ fun OwnerHomeScreen(gvm: GymViewModel, nav: NavHostController) {
         val codes = people.filter { it.role == Role.TRAINER && it.active }.sortedBy { it.name }
             .map { MemberCode(it, it.trainerCode.orEmpty()) }
         item {
-            Heading("Member codes", if (codes.isEmpty()) null
-                else "New members choose \"I'm a member\" and type their trainer's code.")
+            Heading(stringResource(R.string.member_codes), if (codes.isEmpty()) null
+                else stringResource(R.string.new_members_choose_i_m_a))
         }
         item {
-            if (codes.isEmpty()) AllClearCard("Approve a trainer first. Each trainer gets a code for their members.")
+            if (codes.isEmpty()) AllClearCard(stringResource(R.string.approve_a_trainer_first_each_trainer))
             else MemberCodesCard(codes, gymName, gvm, mine = false)
         }
     }
 
     rejecting?.let { p ->
         AlertDialog(onDismissRequest = { rejecting = null },
-            title = { Text("Reject ${p.firstName}?") },
-            text = { Text("${p.firstName} won't join as a trainer. They can ask again with your gym code.", style = plex(15.sp, line = 21.sp)) },
+            title = { Text(stringResource(R.string.reject, p.firstName)) },
+            text = { Text(stringResource(R.string.won_t_join_as_a_trainer, p.firstName), style = plex(15.sp, line = 21.sp)) },
             confirmButton = { TextButton(onClick = { rejecting = null; gvm.reject(p) }) {
-                Text("Reject ${p.firstName}", style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
-            dismissButton = { TextButton(onClick = { rejecting = null }) { Text("Keep waiting", style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
+                Text(stringResource(R.string.reject_2, p.firstName), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
+            dismissButton = { TextButton(onClick = { rejecting = null }) { Text(stringResource(R.string.keep_waiting), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
     }
     choosingFor?.let { m -> ChangeTrainerDialog(m, gvm) { choosingFor = null } }
 }
@@ -129,10 +134,10 @@ fun OwnerHomeScreen(gvm: GymViewModel, nav: NavHostController) {
 @Composable
 private fun TodayCard(d: OwnerStats.Digest, gymName: String) {
     TodayHero(
-        label = "Today at $gymName", done = d.trainedToday, total = d.members,
-        unit = if (d.members == 1) "member trained" else "members trained",
-        compare = if (d.members == 0) AnnotatedString("Members join through their trainer.")
-            else comparedWithYesterday(d.trainedToday, d.trainedYesterday, d.inProgressToday.takeIf { it > 0 }?.let { "$it training now" }),
+        label = Strings.get(R.string.today_at, gymName), done = d.trainedToday, total = d.members,
+        unit = if (d.members == 1) stringResource(R.string.member_trained) else stringResource(R.string.members_trained),
+        compare = if (d.members == 0) AnnotatedString(stringResource(R.string.members_join_through_their_trainer))
+            else comparedWithYesterday(d.trainedToday, d.trainedYesterday, d.inProgressToday.takeIf { it > 0 }?.let { stringResource(R.string.training_now, it) }),
         monthDone = d.trainers.sumOf { it.done }, monthDue = d.trainers.sumOf { it.due },
     )
 }
@@ -148,32 +153,32 @@ private sealed interface Need {
 
 @Composable
 private fun joiningRow(p: Person, onApprove: () -> Unit, onReject: () -> Unit) = NeedRow(
-    "j" + p.uid, p, "New trainer", Tone.WARN, "Wants to join", onOpen = null,
+    "j" + p.uid, p, stringResource(R.string.new_trainer), Tone.WARN, stringResource(R.string.wants_to_join), onOpen = null,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SmallAction(Icons.Outlined.Close, "Reject ${p.firstName}", red = false, onReject)
-        SmallAction(Icons.Outlined.Check, "Approve ${p.firstName}", red = true, onApprove)
+        SmallAction(Icons.Outlined.Close, stringResource(R.string.reject_2, p.firstName), red = false, onReject)
+        SmallAction(Icons.Outlined.Check, stringResource(R.string.approve, p.firstName), red = true, onApprove)
     }
 }
 
 @Composable
 private fun noTrainerRow(m: Person, onOpen: () -> Unit, onChoose: () -> Unit) = NeedRow(
-    "n" + m.uid, m, "No trainer", Tone.BAD, "Their trainer left", onOpen,
-) { SmallPill("Choose", onChoose) }
+    "n" + m.uid, m, stringResource(R.string.no_trainer), Tone.BAD, stringResource(R.string.their_trainer_left), onOpen,
+) { SmallPill(stringResource(R.string.choose), onChoose) }
 
 @Composable
 private fun awayRow(i: OwnerStats.Idle, trainer: Person?, gymName: String, context: Context, onOpen: () -> Unit): NeedRow {
     val m = i.member
     // The trainer to nudge when they gave no workout lately; null means the member is simply away.
     val nudge = trainer?.takeIf { !i.assignedRecently }
-    val days = if (i.days > 30) "30+ days" else plural(i.days, "day")
+    val days = if (i.days > 30) stringResource(R.string.s_30_days) else pluralStringResource(R.plurals.days, i.days, i.days)
     return NeedRow(
-        "a" + m.uid, m, if (nudge != null) "No plan" else "Away", if (nudge != null) Tone.WARN else Tone.BAD,
-        if (nudge != null) "No plan for $days" else "No workout in $days", onOpen,
+        "a" + m.uid, m, if (nudge != null) stringResource(R.string.no_plan) else stringResource(R.string.away), if (nudge != null) Tone.WARN else Tone.BAD,
+        if (nudge != null) stringResource(R.string.no_plan_for, days) else stringResource(R.string.no_workout_in, days), onOpen,
     ) {
-        SmallAction(Icons.AutoMirrored.Outlined.Send, if (nudge != null) "Message ${nudge.firstName}" else "Message ${m.firstName}", red = false) {
-            if (nudge != null) context.whatsApp("Hi ${nudge.firstName}, ${m.name} hasn't had a workout for ${i.days} days. Please assign one in the JK app and check in with them. Thanks!")
-            else context.whatsApp("Hi ${m.firstName}, we haven't seen you at $gymName for a while. Your trainer has a workout ready for you in the JK app. See you soon! 💪")
+        SmallAction(Icons.AutoMirrored.Outlined.Send, if (nudge != null) stringResource(R.string.message, nudge.firstName) else stringResource(R.string.message, m.firstName), red = false) {
+            if (nudge != null) context.whatsApp(Strings.get(R.string.hi_hasn_t_had_a_workout, nudge.firstName, m.name, i.days))
+            else context.whatsApp(Strings.get(R.string.hi_we_haven_t_seen_you, m.firstName, gymName))
         }
     }
 }
@@ -203,15 +208,15 @@ fun OwnerPeopleScreen(gvm: GymViewModel, nav: NavHostController) {
     val members = ranking.mapNotNull { s -> people.firstOrNull { it.uid == s.uid && it.active }?.let { it to s } }
 
     JkPage {
-        item { PageTitle("People", "Everyone in your gym, best this month first. Tap someone to see them or make a change.") }
+        item { PageTitle(stringResource(R.string.people), stringResource(R.string.everyone_in_your_gym_best_this)) }
         item {
-            SegmentedTabs(listOf(SegmentTab("Members", members.size), SegmentTab("Trainers", trainers.size)),
+            SegmentedTabs(listOf(SegmentTab(stringResource(R.string.members), members.size), SegmentTab(stringResource(R.string.trainers), trainers.size)),
                 if (trainersTab) 1 else 0, { trainersTab = it == 1 })
         }
         item {
             Text(
-                if (trainersTab) "Workouts their members finished this month, out of those given. Higher is better."
-                else "Workouts each member finished this month, out of those given.",
+                if (trainersTab) stringResource(R.string.workouts_their_members_finished_this_month)
+                else stringResource(R.string.workouts_each_member_finished_this_month),
                 style = plex(14.sp, line = 19.sp), color = Jk.Muted, modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
@@ -221,7 +226,7 @@ fun OwnerPeopleScreen(gvm: GymViewModel, nav: NavHostController) {
                 key = "t" + t.trainer.uid, person = t.trainer, ranked = t.due > 0,
                 status = trainerStatus(t, top = i == 0 && t.due > 0),
                 pct = if (t.due > 0) Math.round(t.rate * 100) else null,
-                detail = if (t.due > 0) "${t.done} of ${t.due} done · ${plural(t.members, "member")}" else "${plural(t.members, "member")} · no workouts yet",
+                detail = if (t.due > 0) Strings.get(R.string.of_done_2, t.done, t.due, Strings.plural(R.plurals.members, t.members)) else Strings.get(R.string.no_workouts_yet_2, Strings.plural(R.plurals.members, t.members)),
                 onClick = { nav.navigate(Routes.gymTrainer(t.trainer.uid)) },
             )
         } else members.mapIndexed { i, (p, sc) ->
@@ -231,8 +236,8 @@ fun OwnerPeopleScreen(gvm: GymViewModel, nav: NavHostController) {
             }
         }
         if (entries.isEmpty()) item {
-            Empty(if (trainersTab) "No trainers yet. Share your gym code from the Me tab so they can join."
-                else "No members yet. Trainers add members with their own code.")
+            Empty(if (trainersTab) stringResource(R.string.no_trainers_yet_share_your_gym)
+                else stringResource(R.string.no_members_yet_trainers_add_members))
         }
         leaderboard(entries, if (trainersTab) "trainers" else "members")
     }
@@ -244,26 +249,26 @@ private fun Empty(text: String) {
 }
 
 internal fun trainerStatus(t: OwnerStats.TrainerRow, top: Boolean): Pair<String, Tone> = when {
-    top -> "Top trainer" to Tone.TOP
-    t.due == 0 -> "No workouts yet" to Tone.NONE
-    t.rate >= 0.7f -> "Doing well" to Tone.GOOD
-    t.rate >= 0.4f -> "Could do better" to Tone.WARN
-    else -> "Falling behind" to Tone.BAD
+    top -> Strings.get(R.string.top_trainer) to Tone.TOP
+    t.due == 0 -> Strings.get(R.string.no_workouts_yet) to Tone.NONE
+    t.rate >= 0.7f -> Strings.get(R.string.doing_well) to Tone.GOOD
+    t.rate >= 0.4f -> Strings.get(R.string.could_do_better) to Tone.WARN
+    else -> Strings.get(R.string.falling_behind) to Tone.BAD
 }
 
 /** A member's status word and its tone; the same rules everywhere the owner sees members. */
 internal fun memberStatus(s: Scoring.MemberScore?, top: Boolean, idle: OwnerStats.Idle?, hasTrainer: Boolean): Pair<String, Tone> {
     val noPlan = idle != null && !idle.assignedRecently && hasTrainer
     return when {
-        !hasTrainer -> "No trainer" to Tone.BAD
-        top -> "Top member" to Tone.TOP
-        noPlan -> "No plan" to Tone.WARN
-        idle != null -> "Away" to Tone.BAD
-        s != null && s.due == 0 && s.setsDone > 0 -> "Started" to Tone.NONE
-        s == null || s.due == 0 -> "No workouts yet" to Tone.NONE
-        s.rate >= 0.7f -> "Doing well" to Tone.GOOD
-        s.rate >= 0.4f -> "Could do better" to Tone.WARN
-        else -> "Falling behind" to Tone.BAD
+        !hasTrainer -> Strings.get(R.string.no_trainer) to Tone.BAD
+        top -> Strings.get(R.string.top_member) to Tone.TOP
+        noPlan -> Strings.get(R.string.no_plan) to Tone.WARN
+        idle != null -> Strings.get(R.string.away) to Tone.BAD
+        s != null && s.due == 0 && s.setsDone > 0 -> Strings.get(R.string.started) to Tone.NONE
+        s == null || s.due == 0 -> Strings.get(R.string.no_workouts_yet) to Tone.NONE
+        s.rate >= 0.7f -> Strings.get(R.string.doing_well) to Tone.GOOD
+        s.rate >= 0.4f -> Strings.get(R.string.could_do_better) to Tone.WARN
+        else -> Strings.get(R.string.falling_behind) to Tone.BAD
     }
 }
 
@@ -272,7 +277,7 @@ internal fun memberStatus(s: Scoring.MemberScore?, top: Boolean, idle: OwnerStat
 private fun PersonLine(
     photo: String?, name: String, status: Pair<String, Tone>, line: String, fraction: Float?, onClick: () -> Unit,
 ) {
-    CardBox(onClick = onClick, onClickLabel = "Open $name", padding = 12.dp) {
+    CardBox(onClick = onClick, onClickLabel = stringResource(R.string.open, name), padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(photo, name, 40.dp)
             Spacer(Modifier.width(12.dp))
@@ -293,9 +298,9 @@ internal fun MemberCard(p: Person, s: Scoring.MemberScore, idle: OwnerStats.Idle
     PersonLine(
         p.photoUrl, p.name, memberStatus(s, false, idle, trainer != null),
         when {
-            idle != null -> "No workout for ${if (idle.days > 30) "over a month" else plural(idle.days, "day")}"
-            s.due == 0 -> "No workouts given yet this month"
-            else -> "Finished ${s.completed} of ${plural(s.due, "workout")} this month"
+            idle != null -> stringResource(R.string.no_workout_for, if (idle.days > 30) Strings.get(R.string.over_a_month) else Strings.plural(R.plurals.days, idle.days))
+            s.due == 0 -> stringResource(R.string.no_workouts_given_yet_this_month)
+            else -> stringResource(R.string.finished_of_this_month, s.completed, Strings.plural(R.plurals.workouts, s.due))
         },
         s.rate.takeIf { s.due > 0 }, onClick,
     )

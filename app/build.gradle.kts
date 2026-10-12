@@ -16,6 +16,12 @@ val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// Instagram only opens its story editor directly for apps with a Facebook App ID (facebookAppId in local.properties).
+// Without one, sharing an award opens Instagram's share screen instead, where Story is one of the choices.
+val facebookAppId: String = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}.getProperty("facebookAppId").orEmpty()
+
 android {
     namespace = "com.barathiraja.jk"
     compileSdk {
@@ -28,6 +34,9 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "2.0.0"
+        // Starts the app in test mode (the made-up gym), so UI tests never touch a real gym.
+        testInstrumentationRunner = "com.barathiraja.jk.JkTestRunner"
+        buildConfigField("String", "FACEBOOK_APP_ID", "\"$facebookAppId\"")
     }
 
     signingConfigs {
@@ -57,6 +66,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -87,6 +97,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.health.connect)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -101,6 +112,13 @@ dependencies {
     implementation(libs.coroutines.play.services)
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     // Android's org.json is a stub in unit tests; the real one parses the bundled exercise data there.
     testImplementation(libs.org.json)
 }

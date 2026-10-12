@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,7 +62,6 @@ import com.barathiraja.jk.ui.components.StatusChip
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
 
 /*
  * Pieces the owner's and the trainer's Home share: the greeting, the "Needs you" list (one card, aligned rows with a
@@ -68,9 +72,9 @@ import com.barathiraja.jk.gym.plural
 internal const val NEEDS_PREVIEW = 3
 
 internal fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    else -> "Good evening"
+    in 5..11 -> Strings.get(R.string.good_morning)
+    in 12..16 -> Strings.get(R.string.good_afternoon)
+    else -> Strings.get(R.string.good_evening)
 }
 
 /** One "Needs you" row: who, their status word and reason, and the action(s) for the right-hand slot. */
@@ -101,7 +105,7 @@ internal fun NeedsList(rows: List<NeedRow>, showAll: Boolean, onToggle: () -> Un
                 Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 52.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (showAll) "Show fewer" else "Show all ${rows.size}", style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink)
+                Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all, rows.size), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink)
                 Spacer(Modifier.width(4.dp))
                 Icon(if (showAll) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.size(20.dp), tint = Jk.Ink)
             }
@@ -119,7 +123,7 @@ internal fun RowDivider(inset: Dp = 68.dp) {
 internal fun NeedLine(r: NeedRow) {
     Row(
         Modifier.fillMaxWidth()
-            .then(if (r.onOpen != null) Modifier.clickable(onClickLabel = "Open ${r.person.firstName}", onClick = r.onOpen) else Modifier)
+            .then(if (r.onOpen != null) Modifier.clickable(onClickLabel = stringResource(R.string.open, r.person.firstName), onClick = r.onOpen) else Modifier)
             .heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -164,7 +168,7 @@ internal fun TodayHero(label: String, done: Int, total: Int, unit: String, compa
         Text(label, style = plex(14.sp), color = Jk.OnDarkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
             Text("$done", style = plex(40.sp, FontWeight.Bold, line = 50.sp, tracking = (-2).sp), color = Color.White)
-            Text("  of $total", style = plex(20.sp, FontWeight.SemiBold), color = Jk.OnDarkMuted, modifier = Modifier.padding(bottom = 8.dp))
+            Text(stringResource(R.string.of_2, total), style = plex(20.sp, FontWeight.SemiBold), color = Jk.OnDarkMuted, modifier = Modifier.padding(bottom = 8.dp))
         }
         Text(unit, style = plex(15.sp, FontWeight.SemiBold), color = Color.White)
         Box(Modifier.padding(top = 14.dp, bottom = 12.dp)) {
@@ -175,7 +179,7 @@ internal fun TodayHero(label: String, done: Int, total: Int, unit: String, compa
             .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${Math.round(monthDone * 100f / monthDue)}%", style = plex(18.sp, FontWeight.Bold), color = Jk.Yellow)
             Spacer(Modifier.width(12.dp))
-            Text("of this month's workouts finished ($monthDone of $monthDue)", style = plex(13.sp, line = 17.sp), color = Jk.OnDarkSoft)
+            Text(stringResource(R.string.of_this_month_s_workouts_finished, monthDone, monthDue), style = plex(13.sp, line = 17.sp), color = Jk.OnDarkSoft)
         }
     }
 }
@@ -184,9 +188,9 @@ internal fun TodayHero(label: String, done: Int, total: Int, unit: String, compa
 internal fun comparedWithYesterday(today: Int, yesterday: Int, extra: String? = null): AnnotatedString = buildAnnotatedString {
     val diff = today - yesterday
     withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
-        append(when { diff > 0 -> "$diff more"; diff < 0 -> "${-diff} fewer"; else -> "Same" })
+        append(when { diff > 0 -> Strings.get(R.string.more_4, diff); diff < 0 -> Strings.get(R.string.fewer, -diff); else -> Strings.get(R.string.same) })
     }
-    append(when { diff > 0 -> " than yesterday"; diff < 0 -> " than yesterday so far"; else -> " as yesterday" })
+    append(when { diff > 0 -> Strings.get(R.string.than_yesterday); diff < 0 -> Strings.get(R.string.than_yesterday_so_far); else -> Strings.get(R.string.as_yesterday) })
     if (extra != null) append(" · $extra")
 }
 
@@ -200,7 +204,7 @@ internal fun AllClearCard(explain: String) {
             }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("All clear", style = plex(15.sp, FontWeight.Bold), color = Jk.Ink)
+                Text(stringResource(R.string.all_clear), style = plex(15.sp, FontWeight.Bold), color = Jk.Ink)
                 Text(explain, style = plex(14.sp, line = 18.sp), color = Jk.Muted)
             }
         }
@@ -230,12 +234,12 @@ internal class RankEntry(
     val isMe: Boolean = false,
 ) {
     val shownValue get() = value ?: pct?.let { "$it%" } ?: "–"
-    val shownName get() = if (isMe) "${person.name} (you)" else person.name
+    val shownName get() = if (isMe) Strings.get(R.string.you_2, person.name) else person.name
 }
 
 /** Makes a row tappable only when there is somewhere to go. */
 private fun Modifier.openable(e: RankEntry) =
-    if (e.onClick != null) clickable(onClickLabel = "Open ${e.person.firstName}", onClick = e.onClick) else this
+    if (e.onClick != null) clickable(onClickLabel = Strings.get(R.string.open, e.person.firstName), onClick = e.onClick) else this
 
 /**
  * The top three as a podium on a white card: first in the middle, larger, with a yellow ring and a yellow rank
@@ -265,7 +269,7 @@ internal fun Podium(top: List<RankEntry>) {
                     RankBadge(rank, Modifier.align(Alignment.BottomCenter))
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(if (e.isMe) "You" else e.person.firstName, style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (e.isMe) stringResource(R.string.you) else e.person.firstName, style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(e.shownValue, style = plex(if (first) 20.sp else 17.sp, FontWeight.Bold), color = Jk.Ink)
                 if (e.status.first.isNotBlank()) Text(e.status.first, style = plex(11.sp, FontWeight.SemiBold), color = Jk.Muted, maxLines = 1)
             }
@@ -331,10 +335,10 @@ internal fun memberEntry(
     status = memberStatus(s, top, idle, hasTrainer),
     pct = if (s.due > 0) Math.round(s.rate * 100) else null,
     detail = when {
-        idle != null -> "No workout for ${if (idle.days > 30) "30+ days" else plural(idle.days, "day")}"
-        s.due == 0 && s.setsDone > 0 -> "First workout under way"
-        s.due == 0 -> "No workouts yet"
-        else -> "${s.completed} of ${s.due} done"
+        idle != null -> Strings.get(R.string.no_workout_for, if (idle.days > 30) Strings.get(R.string.thirty_plus_days) else Strings.plural(R.plurals.days, idle.days))
+        s.due == 0 && s.setsDone > 0 -> Strings.get(R.string.first_workout_under_way)
+        s.due == 0 -> Strings.get(R.string.no_workouts_yet)
+        else -> Strings.get(R.string.of_done, s.completed, s.due)
     } + (extra?.let { " · $it" } ?: ""),
     onClick = onClick, value = value, isMe = isMe,
 )

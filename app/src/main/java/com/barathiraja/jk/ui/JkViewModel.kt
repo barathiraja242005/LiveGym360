@@ -1,5 +1,7 @@
 package com.barathiraja.jk.ui
 
+import com.barathiraja.jk.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -12,19 +14,18 @@ import com.barathiraja.jk.data.ChallengeDay
 import com.barathiraja.jk.data.CustomWorkout
 import com.barathiraja.jk.data.ExerciseFlag
 import com.barathiraja.jk.data.ExerciseRepo
-import com.barathiraja.jk.data.Fast
 import com.barathiraja.jk.data.Food
 import com.barathiraja.jk.data.FoodEntry
 import com.barathiraja.jk.data.Level
 import com.barathiraja.jk.data.Meal
-import com.barathiraja.jk.data.MindSession
+import com.barathiraja.jk.domain.Nutrition
+import kotlin.math.roundToInt
 import com.barathiraja.jk.data.WalkSession
 import com.barathiraja.jk.data.Workout
 import com.barathiraja.jk.data.Profile
 import com.barathiraja.jk.data.Settings
 import com.barathiraja.jk.data.WeightEntry
 import com.barathiraja.jk.data.WorkoutSession
-import com.barathiraja.jk.domain.Health
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,27 +54,17 @@ class JkViewModel(private val c: AppContainer) : ViewModel() {
     val stepsToday: StateFlow<Int> = c.steps.today
     val stepSensorAvailable: Boolean get() = c.steps.available
 
-    val waterToday: StateFlow<Int> = daily { c.dao.water(it) }.map { it?.glasses ?: 0 }.state(0)
     val sessions: StateFlow<List<WorkoutSession>> = c.dao.sessions().state(emptyList())
     val weekSessions = daily { c.dao.sessionsSince(it - WEEK_BACK_DAYS) }.state(emptyList())
     val weekSteps = daily { c.dao.stepsSince(it - WEEK_BACK_DAYS) }.state(emptyList())
-    val weekWater = daily { c.dao.waterSince(it - WEEK_BACK_DAYS) }.state(emptyList())
     val weights: StateFlow<List<WeightEntry>> = c.dao.weights().state(emptyList())
-    val activeFast: StateFlow<Fast?> = c.dao.activeFast().state(null)
-    val pastFasts = c.dao.pastFasts().state(emptyList())
     fun saveProfile(p: Profile, logWeight: Boolean = true) {
-        val first = !c.prefs.profile.value.onboarded
         c.prefs.saveProfile(p)
-        if (first) {
-            c.prefs.saveSettings(settings.value.copy(waterGoalGlasses = Health.waterGoalGlasses(p.weightKg)))
-        }
         if (logWeight) viewModelScope.launch { c.dao.upsertWeight(WeightEntry(today, p.weightKg)) }
     }
 
     /** Reminders follow the saved settings on their own (see JkApp). */
     fun saveSettings(s: Settings) = c.prefs.saveSettings(s)
-
-    fun addWater(delta: Int) = viewModelScope.launch { c.dao.addWater(today, delta, MAX_WATER_GLASSES) }
 
     fun logWeight(kg: Float) = viewModelScope.launch {
         c.dao.upsertWeight(WeightEntry(today, kg))
@@ -81,16 +72,6 @@ class JkViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun deleteWeight(day: Long) = viewModelScope.launch { c.dao.deleteWeight(day) }
-
-    fun startFast(hours: Int) = viewModelScope.launch {
-        if (c.dao.activeFast().first() == null) {
-            c.dao.insertFast(Fast(startedAt = System.currentTimeMillis(), targetHours = hours))
-        }
-    }
-
-    fun endFast() = viewModelScope.launch {
-        c.dao.activeFast().first()?.let { c.dao.updateFast(it.copy(endedAt = System.currentTimeMillis())) }
-    }
 
     fun startSteps() = c.steps.start()
 
@@ -119,7 +100,7 @@ class JkViewModel(private val c: AppContainer) : ViewModel() {
             val cw = c.dao.customWorkout(id.removePrefix("custom:").toLongOrNull() ?: return null) ?: return null
             val blocks = Block.decodeAll(cw.blocks).filter { ExerciseRepo.get(it.exerciseId) != null }
             if (blocks.isEmpty()) return null
-            return Workout(id, cw.name, "Your custom workout", profile.value.place, Level.BEGINNER, "Custom",
+            return Workout(id, cw.name, Strings.get(R.string.your_custom_workout), profile.value.place, Level.BEGINNER, Strings.get(R.string.custom),
                 cw.restSec, cw.rounds, blocks)
         }
         // Skip blocks whose exercise is missing from the database, so the player never meets an unknown id.
@@ -170,19 +151,23 @@ class JkViewModel(private val c: AppContainer) : ViewModel() {
 
     fun deletePhoto(id: Long) = viewModelScope.launch { c.dao.deletePhoto(id) }
 
-    // ---- Walks & mindfulness ----
+    // ---- Walks ----
     val walks = c.dao.walks().state(emptyList())
-    val mindSessions = c.dao.mindSessions().state(emptyList())
 
     /** Saves a walk, dated today. */
     fun saveWalk(w: WalkSession) = viewModelScope.launch { c.dao.insertWalk(w.copy(epochDay = today)) }
-    fun saveMind(title: String, sec: Int) = viewModelScope.launch {
-        if (sec >= MIN_MIND_SEC) c.dao.insertMind(MindSession(epochDay = today, title = title, durationSec = sec))
-    }
 
     var vegOnly: Boolean
         get() = c.prefs.vegOnly
         set(v) { c.prefs.vegOnly = v }
+
+    /** What the member has in their kitchen, for the Cook screen. */
+    val kitchen = MutableStateFlow(c.prefs.kitchen)
+    fun setKitchen(ids: Set<String>) { c.prefs.kitchen = ids; kitchen.value = ids }
+
+    /** Logs one dish from the Cook screen to today's food log. */
+    fun logDish(name: String, n: Nutrition, meal: Meal, servings: Float) =
+        logFood(Food(name, "1 serving", n.kcal.roundToInt(), n.protein, n.carbs, n.fat), meal, servings)
 
     // ---- Avatar ----
     val avatar = MutableStateFlow(c.prefs.avatarUri)
@@ -192,12 +177,8 @@ class JkViewModel(private val c: AppContainer) : ViewModel() {
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initial)
 
     companion object {
-        /** Water glasses per day are clamped to this. */
-        const val MAX_WATER_GLASSES = 40
         /** "This week" charts cover today and the 6 days before it. */
         private const val WEEK_BACK_DAYS = 6
-        /** Shorter meditations are not worth logging. */
-        private const val MIN_MIND_SEC = 30
         private const val STOP_TIMEOUT_MS = 5_000L
 
         fun factory(c: AppContainer) = viewModelFactory {

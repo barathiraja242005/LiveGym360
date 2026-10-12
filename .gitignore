@@ -13,3 +13,9 @@ app/google-services.json
 *.p12
 .env
 keystore.properties
+
+# Firebase emulator leftovers
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/

@@ -47,7 +47,8 @@ class GymRepo : GymBackend {
     override fun userGymId(uid: String): Flow<String?> = db.collection("users").document(uid).listen { it.getString("gymId") }
 
     override fun gym(gymId: String): Flow<Gym?> = gymDoc(gymId).listen { d ->
-        Gym(d.id, d.getString("name").orEmpty(), d.getString("ownerUid").orEmpty(), d.getString("gymCode").orEmpty())
+        Gym(d.id, d.getString("name").orEmpty(), d.getString("ownerUid").orEmpty(), d.getString("gymCode").orEmpty(),
+            d.getString("logo")?.takeIf { it.isNotEmpty() })
     }
 
     /** Your own record; readable even while a trainer is still waiting for approval. */
@@ -299,6 +300,10 @@ class GymRepo : GymBackend {
         gymDoc(gymId).update("name", name).await()
     }
 
+    override suspend fun setGymLogo(gymId: String, logo: String?) {
+        gymDoc(gymId).update("logo", logo ?: FieldValue.delete()).await()
+    }
+
     // ---------- helpers ----------
 
     private suspend fun lookup(code: String, type: String): DocumentSnapshot {
@@ -323,9 +328,13 @@ class GymRepo : GymBackend {
         "joinedAt" to System.currentTimeMillis(),
     )
 
+    /**
+     * One exercise. Its sets are one short code ("10:20.0:0:1|12:22.5:0:0", see [SetSpec.encode]) so the rules can
+     * check every set with a single pattern match: a rule may only evaluate so many expressions per write, and set by
+     * set a full workout would go over. Workouts saved before this used a list of maps; [exercisesOf] reads both.
+     */
     private fun exerciseMap(e: AssignedExercise) = mapOf(
-        "exerciseId" to e.exerciseId, "bodyPart" to e.bodyPart, "cue" to e.cue,
-        "sets" to e.sets.map { mapOf("reps" to it.reps, "weightKg" to it.weightKg.toDouble(), "seconds" to it.seconds, "done" to it.done) },
+        "exerciseId" to e.exerciseId, "bodyPart" to e.bodyPart, "cue" to e.cue, "sets" to SetSpec.encode(e.sets),
     )
 
     private fun assignmentMap(a: Assignment) = mapOf(
@@ -354,9 +363,13 @@ class GymRepo : GymBackend {
         (d.get("exercises") as? List<Map<String, Any?>>).orEmpty().map { e ->
             AssignedExercise(
                 e["exerciseId"] as? String ?: "", e["bodyPart"] as? String ?: "",
-                (e["sets"] as? List<Map<String, Any?>>).orEmpty().map { s ->
-                    SetSpec((s["reps"] as? Number)?.toInt() ?: 0, (s["weightKg"] as? Number)?.toFloat() ?: 0f,
-                        (s["seconds"] as? Number)?.toInt() ?: 0, s["done"] as? Boolean ?: false)
+                when (val sets = e["sets"]) {
+                    is String -> SetSpec.decode(sets)
+                    // The old list-of-maps form, from before sets were saved as one code.
+                    else -> (sets as? List<Map<String, Any?>>).orEmpty().map { s ->
+                        SetSpec((s["reps"] as? Number)?.toInt() ?: 0, (s["weightKg"] as? Number)?.toFloat() ?: 0f,
+                            (s["seconds"] as? Number)?.toInt() ?: 0, s["done"] as? Boolean ?: false)
+                    }
                 },
                 cue = e["cue"] as? String ?: "",
             )

@@ -1,5 +1,9 @@
 package com.barathiraja.jk.ui
 
+import com.barathiraja.jk.R
+
+import com.barathiraja.jk.gym.GymState
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -91,7 +95,9 @@ import com.barathiraja.jk.ui.gym.ChooseRoleScreen
 import com.barathiraja.jk.ui.gym.GiveAwardScreen
 import com.barathiraja.jk.ui.gym.GymLoading
 import com.barathiraja.jk.ui.gym.MemberDetailScreen
-import com.barathiraja.jk.ui.member.MemberGymScreen
+import com.barathiraja.jk.ui.member.MemberFoodScreen
+import com.barathiraja.jk.ui.member.MemberWorkoutsScreen
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.gym.OwnerAwardsScreen
 import com.barathiraja.jk.ui.gym.OwnerHomeScreen
@@ -104,34 +110,15 @@ import com.barathiraja.jk.ui.gym.TrainerDetailScreen
 import com.barathiraja.jk.ui.gym.TrainerHomeScreen
 import com.barathiraja.jk.ui.gym.TrainerMembersScreen
 import com.barathiraja.jk.ui.gym.WaitingScreen
-import com.barathiraja.jk.ui.screens.ArticleScreen
-import com.barathiraja.jk.ui.screens.ArticlesScreen
-import com.barathiraja.jk.ui.screens.BreathingScreen
-import com.barathiraja.jk.ui.screens.BuilderScreen
-import com.barathiraja.jk.ui.screens.CalculatorsScreen
-import com.barathiraja.jk.ui.screens.ChallengeDetailScreen
-import com.barathiraja.jk.ui.screens.DietScreen
-import com.barathiraja.jk.ui.screens.EditDaysScreen
+import com.barathiraja.jk.ui.screens.CookScreen
 import com.barathiraja.jk.ui.screens.EditProfileScreen
 import com.barathiraja.jk.ui.screens.ExerciseDetailScreen
-import com.barathiraja.jk.ui.screens.ExerciseSessionScreen
-import com.barathiraja.jk.ui.screens.FastingScreen
 import com.barathiraja.jk.ui.screens.HelpScreen
-import com.barathiraja.jk.ui.screens.MeditateScreen
-import com.barathiraja.jk.ui.screens.MeditationPlayerScreen
 import com.barathiraja.jk.ui.screens.OnboardingScreen
 import com.barathiraja.jk.ui.screens.PhotosScreen
 import com.barathiraja.jk.ui.screens.ProfileScreen
 import com.barathiraja.jk.ui.screens.ProgressScreen
 import com.barathiraja.jk.ui.member.MemberTodayScreen
-import com.barathiraja.jk.ui.screens.ToolsScreen
-import com.barathiraja.jk.ui.screens.TrackScreen
-import com.barathiraja.jk.ui.screens.TrainingHistoryScreen
-import com.barathiraja.jk.ui.screens.TrainingSetupScreen
-import com.barathiraja.jk.ui.screens.WalkScreen
-import com.barathiraja.jk.ui.screens.WorkoutDetailScreen
-import com.barathiraja.jk.ui.screens.WorkoutPlayerScreen
-import com.barathiraja.jk.ui.screens.WorkoutsScreen
 import com.barathiraja.jk.ui.theme.Charcoal
 import com.barathiraja.jk.ui.theme.HeroFill
 import com.barathiraja.jk.ui.theme.LocalDarkTheme
@@ -140,31 +127,14 @@ import com.barathiraja.jk.ui.theme.Red
 object Routes {
     const val TODAY = "today"
     const val WORKOUTS = "workouts"
-    const val TRACK = "track"
     const val PROGRESS = "progress"
     const val PROFILE = "profile"
-    const val WORKOUT = "workout/{id}"
-    const val PLAYER = "player/{id}"
     const val EXERCISE = "exercise/{id}"
-    const val CHALLENGE = "challenge/{id}"
-    const val BUILDER = "builder/{id}"
-    const val MEDITATION = "meditation/{id}"
-    const val ARTICLE = "article/{id}"
-    const val FASTING = "fasting"
-    const val BREATHING = "breathing"
-    const val CALCULATORS = "calculators"
     const val EDIT_PROFILE = "editProfile"
-    const val DIET = "diet"
-    const val MEDITATE = "meditate"
-    const val WALK = "walk"
-    const val TOOLS = "tools"
-    const val ARTICLES = "articles"
+    const val COOK = "cook"
+    const val FOOD = "food"
     const val PHOTOS = "photos"
     const val HELP = "help"
-    const val SESSION = "session/{id}"
-    const val EDIT_DAYS = "editDays"
-    const val TRAIN_SETUP = "trainSetup"
-    const val TRAIN_HISTORY = "trainHistory"
     // Gym
     const val GYM = "gym"
     const val MEMBERS = "members"
@@ -180,38 +150,30 @@ object Routes {
     fun gymMember(uid: String) = "gymMember/$uid"
     fun gymTrainer(uid: String) = "gymTrainer/$uid"
     fun assigned(id: String) = "assigned/$id"
-    fun session(id: Long) = "session/$id"
-    fun workout(id: String) = "workout/$id"
-    fun player(id: String) = "player/$id"
     fun exercise(id: String) = "exercise/$id"
-    fun challenge(id: String) = "challenge/$id"
-    fun builder(id: Long) = "builder/$id"
-    fun meditation(id: String) = "meditation/$id"
-    fun article(id: String) = "article/$id"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val memberTabs = listOf(
-    Tab(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
-    Tab(Routes.WORKOUTS, "Train", Icons.Outlined.FitnessCenter),
-    Tab(Routes.GYM, "Gym", Icons.Outlined.Groups),
-    Tab(Routes.TRACK, "Health", Icons.Outlined.FavoriteBorder),
-    Tab(Routes.PROGRESS, "Progress", Icons.Outlined.Insights),
+    Tab(Routes.TODAY, Strings.get(R.string.home_tab), Icons.Outlined.Home),
+    Tab(Routes.WORKOUTS, Strings.get(R.string.workouts_title), Icons.Outlined.FitnessCenter),
+    Tab(Routes.FOOD, Strings.get(R.string.food), Icons.Outlined.RestaurantMenu),
+    Tab(Routes.PROFILE, Strings.get(R.string.me), Icons.Outlined.Person),
 )
 /** Trainers coach and nothing else: today, their members, the gym's ranks, and their account. */
 private val trainerTabs = listOf(
-    Tab(Routes.GYM, "Home", Icons.Outlined.Home),
-    Tab(Routes.MEMBERS, "Members", Icons.Outlined.Groups),
-    Tab(Routes.RANKS, "Ranks", Icons.Outlined.EmojiEvents),
-    Tab(Routes.PROFILE, "Me", Icons.Outlined.Person),
+    Tab(Routes.GYM, Strings.get(R.string.home), Icons.Outlined.Home),
+    Tab(Routes.MEMBERS, Strings.get(R.string.members), Icons.Outlined.Groups),
+    Tab(Routes.RANKS, Strings.get(R.string.ranks), Icons.Outlined.EmojiEvents),
+    Tab(Routes.PROFILE, Strings.get(R.string.me), Icons.Outlined.Person),
 )
 /** The owner gets one tab per job, each thing in one place: today, people, awards, and their gym and settings. */
 private val ownerTabs = listOf(
-    Tab(Routes.GYM, "Home", Icons.Outlined.Home),
-    Tab(Routes.OWNER_PEOPLE, "People", Icons.Outlined.Groups),
-    Tab(Routes.OWNER_AWARDS, "Awards", Icons.Outlined.EmojiEvents),
-    Tab(Routes.PROFILE, "Me", Icons.Outlined.Person),
+    Tab(Routes.GYM, Strings.get(R.string.home), Icons.Outlined.Home),
+    Tab(Routes.OWNER_PEOPLE, Strings.get(R.string.people), Icons.Outlined.Groups),
+    Tab(Routes.OWNER_AWARDS, Strings.get(R.string.awards), Icons.Outlined.EmojiEvents),
+    Tab(Routes.PROFILE, Strings.get(R.string.me), Icons.Outlined.Person),
 )
 
 /**
@@ -344,7 +306,6 @@ private fun JkRootContent(vm: JkViewModel, tvm: TrainingViewModel, gvm: GymViewM
     val profile by vm.profile.collectAsStateWithLifecycle()
     val training by tvm.prefs.collectAsStateWithLifecycle()
     val gymState by gvm.state.collectAsStateWithLifecycle()
-    var pendingProfile by remember { mutableStateOf<Profile?>(null) }
 
     // Gym gate: everyone signs in and joins a gym first.
     val me = when (val s = gymState) {
@@ -366,17 +327,8 @@ private fun JkRootContent(vm: JkViewModel, tvm: TrainingViewModel, gvm: GymViewM
     }
     // Members give their details first; staff never need them.
     if (!profile.onboarded && role == Role.MEMBER) {
-        val p = pendingProfile
-        if (p == null) {
-            // Members start with their Google name and "Gym" picked.
-            OnboardingScreen(profile.copy(name = me.name, place = Place.GYM), onDone = { pendingProfile = it })
-        } else {
-            // Step 2 of onboarding: training preferences, then the plan is generated.
-            TrainingSetupScreen(training, p.place, p.goal, onFinish = { t, place, goal ->
-                vm.saveProfile(p.copy(onboarded = true, place = place, goal = goal))
-                tvm.setup(t)
-            }, onBack = { pendingProfile = null })
-        }
+        // One step: their details (for calorie and protein targets). They train at the gym, on their coach's plan.
+        OnboardingScreen(profile.copy(name = me.name, place = Place.GYM), onDone = { vm.saveProfile(it.copy(onboarded = true)) })
         return
     }
 
@@ -398,17 +350,15 @@ private fun JkRootContent(vm: JkViewModel, tvm: TrainingViewModel, gvm: GymViewM
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barInset)) },
         contentWindowInsets = WindowInsets(0),
-    ) { _ ->
-      Box(Modifier.fillMaxSize()) {
+    ) { padding ->
+      // No top or bottom bar here (screens draw their own, and the bottom bar floats), so the padding is zero.
+      Box(Modifier.fillMaxSize().padding(padding)) {
       CompositionLocalProvider(LocalNavBarInset provides barInset) {
         NavHost(nav, startDestination = tabs.first().route, modifier = Modifier.fillMaxSize()) {
             composable(Routes.TODAY) { MemberTodayScreen(vm, gvm, nav) }
             composable(Routes.GYM) {
-                when (role) {
-                    Role.OWNER -> OwnerHomeScreen(gvm, nav)
-                    Role.TRAINER -> TrainerHomeScreen(gvm, nav)
-                    else -> MemberGymScreen(gvm, vm, nav)
-                }
+                // Staff only: a member's home is Today.
+                if (role == Role.OWNER) OwnerHomeScreen(gvm, nav) else TrainerHomeScreen(gvm, nav)
             }
             composable(Routes.MEMBERS) { TrainerMembersScreen(gvm, nav) }
             composable(Routes.RANKS) { RanksScreen(gvm, nav) }
@@ -419,37 +369,14 @@ private fun JkRootContent(vm: JkViewModel, tvm: TrainingViewModel, gvm: GymViewM
             composable(Routes.OWNER_AWARDS) { OwnerAwardsScreen(gvm, nav) }
             composable(Routes.GIVE_AWARD) { GiveAwardScreen(gvm, nav) }
             composable(Routes.ASSIGNED) { AssignedSessionScreen(it.arg("id"), gvm, nav) }
-            composable(Routes.WORKOUTS) { WorkoutsScreen(vm, tvm, nav, gvm) }
-            composable(Routes.SESSION) { ExerciseSessionScreen(it.arg("id").toLongOrNull() ?: 0L, tvm, nav) }
-            composable(Routes.EDIT_DAYS) { EditDaysScreen(tvm, nav) }
-            composable(Routes.TRAIN_HISTORY) { TrainingHistoryScreen(tvm, nav) }
-            composable(Routes.TRAIN_SETUP) {
-                TrainingSetupScreen(training, profile.place, profile.goal, onFinish = { t, place, goal ->
-                    vm.saveProfile(profile.copy(place = place, goal = goal), logWeight = false)
-                    tvm.setup(t)
-                    nav.popBackStack()
-                }, onBack = { nav.popBackStack() })
-            }
-            composable(Routes.TRACK) { TrackScreen(vm, nav) }
+            composable(Routes.WORKOUTS) { MemberWorkoutsScreen(gvm, nav) }
+            composable(Routes.FOOD) { MemberFoodScreen(vm, nav) }
             composable(Routes.PROGRESS) { ProgressScreen(vm, nav, gvm) }
             composable(Routes.PROFILE) {
                 if (role == Role.OWNER || role == Role.TRAINER) StaffMeScreen(vm, gvm, nav) else ProfileScreen(vm, nav, gvm)
             }
-            composable(Routes.WORKOUT) { WorkoutDetailScreen(it.arg("id"), vm, nav) }
-            composable(Routes.PLAYER) { WorkoutPlayerScreen(it.arg("id"), vm, nav) }
             composable(Routes.EXERCISE) { ExerciseDetailScreen(it.arg("id"), vm, nav) }
-            composable(Routes.CHALLENGE) { ChallengeDetailScreen(it.arg("id"), vm, nav) }
-            composable(Routes.BUILDER) { BuilderScreen(it.arg("id").toLongOrNull() ?: 0L, vm, nav) }
-            composable(Routes.MEDITATION) { MeditationPlayerScreen(it.arg("id"), vm, nav) }
-            composable(Routes.ARTICLE) { ArticleScreen(it.arg("id"), nav) }
-            composable(Routes.FASTING) { FastingScreen(vm, nav) }
-            composable(Routes.BREATHING) { BreathingScreen(nav) }
-            composable(Routes.CALCULATORS) { CalculatorsScreen(vm, nav) }
-            composable(Routes.DIET) { DietScreen(vm, nav) }
-            composable(Routes.MEDITATE) { MeditateScreen(vm, nav) }
-            composable(Routes.WALK) { WalkScreen(vm, nav) }
-            composable(Routes.TOOLS) { ToolsScreen(nav) }
-            composable(Routes.ARTICLES) { ArticlesScreen(nav) }
+            composable(Routes.COOK) { CookScreen(vm, nav, gvm::showMessage) }
             composable(Routes.PHOTOS) { PhotosScreen(vm, nav) }
             composable(Routes.HELP) { HelpScreen(nav) }
             composable(Routes.EDIT_PROFILE) {

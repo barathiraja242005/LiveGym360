@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -39,7 +44,6 @@ import com.barathiraja.jk.ui.components.RedButton
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
 
 /*
  * The trainer's app, laid out like the owner's: Home answers "how are my members doing today and what do I need to
@@ -75,44 +79,44 @@ fun TrainerHomeScreen(gvm: GymViewModel, nav: NavHostController) {
         item { GreetingHeader(trainer) }
         item {
             TodayHero(
-                label = "Today at ${gym?.name ?: "the gym"}",
+                label = Strings.get(R.string.today_at, gym?.name ?: Strings.get(R.string.the_gym)),
                 done = todays.count { it.done }, total = todays.size,
-                unit = if (todays.size == 1) "workout done" else "workouts done",
-                compare = if (todays.isEmpty()) AnnotatedString("No workouts given for today yet.")
+                unit = if (todays.size == 1) stringResource(R.string.workout_done) else stringResource(R.string.workouts_done_2),
+                compare = if (todays.isEmpty()) AnnotatedString(stringResource(R.string.no_workouts_given_for_today_yet))
                     else comparedWithYesterday(todays.count { it.done }, mine.count { it.epochDay == today - 1 && it.done },
-                        todays.count { it.status == AssignStatus.IN_PROGRESS }.takeIf { it > 0 }?.let { "$it training now" }),
+                        todays.count { it.status == AssignStatus.IN_PROGRESS }.takeIf { it > 0 }?.let { stringResource(R.string.training_now, it) }),
                 monthDone = month.sumOf { it.completed }, monthDue = month.sumOf { it.due },
             )
         }
         item {
-            RedButton("Assign a workout", { nav.navigate(Routes.assign("")) }, Modifier.fillMaxWidth(), Icons.Outlined.Add,
+            RedButton(stringResource(R.string.assign_a_workout), { nav.navigate(Routes.assign("")) }, Modifier.fillMaxWidth(), Icons.Outlined.Add,
                 enabled = members.isNotEmpty())
         }
         item {
-            MemberCodesCard(listOf(MemberCode(trainer, trainer.trainerCode.orEmpty())), gym?.name ?: "the gym", gvm, mine = true)
+            MemberCodesCard(listOf(MemberCode(trainer, trainer.trainerCode.orEmpty())), gym?.name ?: stringResource(R.string.the_gym), gvm, mine = true)
         }
 
         item {
-            Heading("Needs you", if (needs.isEmpty()) null else
-                "${if (needs.size == 1) "1 thing" else "${needs.size} things"} to check or sort out.")
+            Heading(stringResource(R.string.needs_you), if (needs.isEmpty()) null else
+                stringResource(R.string.to_check_or_sort_out, if (needs.size == 1) Strings.get(R.string.s_1_thing) else Strings.get(R.string.things, needs.size)))
         }
         item {
             when {
-                members.isEmpty() -> AllClearCard("No members yet. Share your member code above.")
-                needs.isEmpty() -> AllClearCard("Every finished workout is checked and every member has a plan.")
+                members.isEmpty() -> AllClearCard(stringResource(R.string.no_members_yet_share_your_member))
+                needs.isEmpty() -> AllClearCard(stringResource(R.string.every_finished_workout_is_checked_and))
                 else -> NeedsList(needs, showAllNeeds) { showAllNeeds = !showAllNeeds }
             }
         }
 
         if (todays.isNotEmpty()) {
-            item { Heading("Today's workouts", "Tap a member to see their sets.") }
+            item { Heading(stringResource(R.string.today_s_workouts), stringResource(R.string.tap_a_member_to_see_their)) }
             item {
                 val rows = todays.sortedBy { if (it.done) 2 else if (it.status == AssignStatus.IN_PROGRESS) 0 else 1 }.mapNotNull { a ->
                     val m = byUid[a.memberUid] ?: return@mapNotNull null
                     val (word, tone) = when {
-                        a.done -> (if (a.verified) "Done, checked" else "Done") to Tone.GOOD
-                        a.status == AssignStatus.IN_PROGRESS -> "In progress · ${a.exercisesDone} of ${a.exercises.size}" to Tone.WARN
-                        else -> "Not started" to Tone.NONE
+                        a.done -> (if (a.verified) stringResource(R.string.done_checked) else stringResource(R.string.done)) to Tone.GOOD
+                        a.status == AssignStatus.IN_PROGRESS -> stringResource(R.string.in_progress_of, a.exercisesDone, a.exercises.size) to Tone.WARN
+                        else -> stringResource(R.string.not_started) to Tone.NONE
                     }
                     NeedRow("t" + a.id, m, word, tone, a.title, onOpen = { nav.navigate(Routes.gymMember(m.uid)) })
                 }
@@ -136,30 +140,30 @@ private fun trainerNeeds(
         .sortedByDescending { it.epochDay }
         .mapNotNull { a ->
             val m = byUid[a.memberUid] ?: return@mapNotNull null
-            NeedRow("v" + a.id, m, "Finished", Tone.GOOD, "${a.title} · ${dayLabel(a.epochDay, today)}",
+            NeedRow("v" + a.id, m, stringResource(R.string.finished_2), Tone.GOOD, "${a.title} · ${dayLabel(a.epochDay, today)}",
                 onOpen = { nav.navigate(Routes.gymMember(m.uid)) }) {
-                SmallAction(Icons.Outlined.Check, "Mark ${m.firstName}'s workout as checked", red = false) { gvm.verify(a, true, a.trainerNote) }
+                SmallAction(Icons.Outlined.Check, stringResource(R.string.mark_s_workout_as_checked, m.firstName), red = false) { gvm.verify(a, true, a.trainerNote) }
             }
         }
     val mineIdle = idle.filter { it.member.uid in byUid }
     val noPlan = mineIdle.filter { !it.assignedRecently }.map { i ->
         val m = i.member
-        NeedRow("p" + m.uid, m, "No plan", Tone.WARN, "Nothing given for ${daysText(i.days)}", onOpen = { nav.navigate(Routes.gymMember(m.uid)) }) {
-            SmallPill("Assign") { nav.navigate(Routes.assign(m.uid)) }
+        NeedRow("p" + m.uid, m, stringResource(R.string.no_plan), Tone.WARN, stringResource(R.string.nothing_given_for, daysText(i.days)), onOpen = { nav.navigate(Routes.gymMember(m.uid)) }) {
+            SmallPill(stringResource(R.string.assign)) { nav.navigate(Routes.assign(m.uid)) }
         }
     }
     val away = mineIdle.filter { it.assignedRecently }.map { i ->
         val m = i.member
-        NeedRow("a" + m.uid, m, "Away", Tone.BAD, "No workout in ${daysText(i.days)}", onOpen = { nav.navigate(Routes.gymMember(m.uid)) }) {
-            SmallAction(Icons.AutoMirrored.Outlined.Send, "Message ${m.firstName}", red = false) {
-                context.whatsApp("Hi ${m.firstName}, I haven't seen you train for a while. Your workout is ready in the JK app. See you soon! 💪")
+        NeedRow("a" + m.uid, m, stringResource(R.string.away), Tone.BAD, stringResource(R.string.no_workout_in, daysText(i.days)), onOpen = { nav.navigate(Routes.gymMember(m.uid)) }) {
+            SmallAction(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.message, m.firstName), red = false) {
+                context.whatsApp(Strings.get(R.string.hi_i_haven_t_seen_you, m.firstName))
             }
         }
     }
     return toCheck + noPlan + away
 }
 
-private fun daysText(days: Int) = if (days > 30) "30+ days" else plural(days, "day")
+private fun daysText(days: Int) = if (days > 30) Strings.get(R.string.s_30_days) else Strings.plural(R.plurals.days, days)
 
 /** Finished workouts this many days back still show up to be checked. */
 private const val CHECK_DAYS = 7
@@ -179,28 +183,28 @@ fun TrainerMembersScreen(gvm: GymViewModel, nav: NavHostController) {
     val code = trainer.trainerCode.orEmpty()
     var newCode by remember { mutableStateOf(false) }
     if (newCode) AlertDialog(onDismissRequest = { newCode = false },
-        title = { Text("Make a new member code?") },
-        text = { Text("New members will need the new code. $code stops working, so someone who has it can't join " +
-            "anymore. Members who already joined stay with you.", style = plex(15.sp, line = 21.sp)) },
+        title = { Text(stringResource(R.string.make_a_new_member_code)) },
+        text = { Text(stringResource(R.string.new_members_will_need_the_new, code) +
+            stringResource(R.string.anymore_members_who_already_joined_stay), style = plex(15.sp, line = 21.sp)) },
         confirmButton = { TextButton(onClick = { newCode = false; gvm.newMemberCode() }) {
-            Text("Make new code", style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
-        dismissButton = { TextButton(onClick = { newCode = false }) { Text("Cancel", style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
+            Text(stringResource(R.string.make_new_code), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
+        dismissButton = { TextButton(onClick = { newCode = false }) { Text(stringResource(R.string.cancel), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
     val codeCard: LazyListScope.() -> Unit = {
-        item { Heading("Add a member", "New members sign in to JK, choose \"I'm a member\" and type this code.") }
+        item { Heading(stringResource(R.string.add_a_member), stringResource(R.string.new_members_sign_in_to_jk)) }
         item {
-            CodeHeroCard("Your member code", "Members join you with", code, onRename = null,
-                onShare = { context.shareText("Join me on the JK app at ${gym?.name ?: "the gym"}! Open JK → Sign in with Google → I'm a member → enter code $code") },
-                onCopy = { copyText(context, "Member code", code); gvm.showMessage("Member code copied") },
+            CodeHeroCard(stringResource(R.string.your_member_code), stringResource(R.string.members_join_you_with), code, onRename = null,
+                onShare = { context.shareText(Strings.get(R.string.join_me_on_the_jk_app, gym?.name ?: Strings.get(R.string.the_gym), code)) },
+                onCopy = { copyText(context, Strings.get(R.string.member_code), code); gvm.showMessage(Strings.get(R.string.member_code_copied)) },
                 onNewCode = { newCode = true })
         }
     }
 
     JkPage {
-        item { PageTitle("Members", "Your members, best this month first. Tap someone to assign, check or message.") }
+        item { PageTitle(stringResource(R.string.members), stringResource(R.string.your_members_best_this_month_first)) }
         if (mine.isEmpty()) codeCard()
         else {
             leaderboard(mine.mapIndexed { i, (p, s) ->
-                memberEntry(p, s, top = i == 0 && s.points > 0, idle[p.uid], hasTrainer = true, extra = "${s.points} pts") {
+                memberEntry(p, s, top = i == 0 && s.points > 0, idle[p.uid], hasTrainer = true, extra = Strings.get(R.string.pts, s.points)) {
                     nav.navigate(Routes.gymMember(p.uid))
                 }
             }, "mine")

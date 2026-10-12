@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +68,6 @@ import com.barathiraja.jk.ui.components.rememberFillIn
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
 
 /*
  * One person's page (a trainer for the owner, a member for the owner or their trainer): a black top card with
@@ -84,7 +88,7 @@ internal fun PersonPage(backLabel: String, onBack: () -> Unit, content: LazyList
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
                 Surface(onClick = onBack, shape = CircleShape, color = cs.surfaceContainer, contentColor = cs.onSurface, modifier = Modifier.size(44.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", Modifier.size(24.dp)) }
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), Modifier.size(24.dp)) }
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(backLabel, style = plex(14.sp), color = cs.onSurfaceVariant)
@@ -115,7 +119,7 @@ internal fun PersonHero(
                     StatusChip(chip.first, chip.second, onDark = true)
                     // "Top …" already says first place, so the rank only shows for everyone else.
                     if (rank != null && chip.second != Tone.TOP) Text(
-                        "$rank this month",
+                        stringResource(R.string.this_month, rank),
                         Modifier.clip(RoundedCornerShape(50)).background(Jk.DarkStrip).padding(horizontal = 10.dp, vertical = 4.dp),
                         style = plex(12.sp, FontWeight.SemiBold), color = Color.White, maxLines = 1,
                     )
@@ -169,7 +173,7 @@ internal fun lastWeeks(list: List<Assignment>, today: Long): List<Pair<Int, Int>
 @Composable
 internal fun WeeksCard(weeks: List<Pair<Int, Int>>) {
     val cs = MaterialTheme.colorScheme
-    val labels = listOf("3 weeks ago", "2 weeks ago", "Last week", "This week")
+    val labels = listOf(stringResource(R.string.s_3_weeks_ago), stringResource(R.string.s_2_weeks_ago), stringResource(R.string.last_week), stringResource(R.string.this_week))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainer).padding(18.dp)) {
         Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             weeks.forEachIndexed { i, (done, due) ->
@@ -213,7 +217,7 @@ fun TrainerDetailScreen(uid: String, gvm: GymViewModel, nav: NavHostController) 
     val trainer = people.firstOrNull { it.uid == uid }?.takeIf { it.active }
     if (d == null || (trainer == null && people.isEmpty())) { GymLoading(); return }
     if (trainer == null) {
-        PersonPage("Back", { nav.popBackStack() }) { item { Text("This trainer isn't in the gym anymore.", style = plex(15.sp), color = Jk.Muted) } }
+        PersonPage(stringResource(R.string.back), { nav.popBackStack() }) { item { Text(stringResource(R.string.this_trainer_isn_t_in_the), style = plex(15.sp), color = Jk.Muted) } }
         return
     }
     val row = d.trainers.firstOrNull { it.trainer.uid == uid }
@@ -226,30 +230,30 @@ fun TrainerDetailScreen(uid: String, gvm: GymViewModel, nav: NavHostController) 
     val todays = assignments.filter { it.trainerUid == uid && it.epochDay == today }
     val mine = assignments.filter { it.trainerUid == uid }
 
-    PersonPage("Back", { nav.popBackStack() }) {
+    PersonPage(stringResource(R.string.back), { nav.popBackStack() }) {
         item {
             PersonHero(
                 trainer,
-                chip = row?.let { trainerStatus(it, rank == 1) } ?: ("No workouts yet" to Tone.NONE),
+                chip = row?.let { trainerStatus(it, rank == 1) } ?: (stringResource(R.string.no_workouts_yet) to Tone.NONE),
                 fraction = row?.takeIf { it.due > 0 }?.rate,
-                line = if (row == null || row.due == 0) "No workouts given to members yet this month"
-                    else "Members finished ${row.done} of ${plural(row.due, "workout")} this month",
-                strip = "Trains ${plural(members.size, "member")}" + if (row != null && row.idle > 0) " · ${row.idle} away" else "",
+                line = if (row == null || row.due == 0) stringResource(R.string.no_workouts_given_to_members_yet)
+                    else stringResource(R.string.members_finished_of_this_month, row.done, Strings.plural(R.plurals.workouts, row.due)),
+                strip = stringResource(R.string.trains, Strings.plural(R.plurals.members, members.size)) + if (row != null && row.idle > 0) stringResource(R.string.away_2, row.idle) else "",
                 rank = if (rank > 0) "#$rank" else null,
             )
         }
         if (me?.role == Role.OWNER) item { OwnerPersonActions(trainer, gvm, onRemoved = { nav.popBackStack() }) }
         item {
             StatTiles(listOf(
-                Tile("${todays.count { it.done }}/${todays.size}", "Done today", "workouts finished", dark = true),
-                Tile("${row?.idle ?: 0}", "Away", "no workout in ${OwnerStats.IDLE_DAYS} days"),
-                Tile(if (rank > 0) "#$rank" else "–", "Rank", "of ${ranked.size} this month"),
+                Tile("${todays.count { it.done }}/${todays.size}", stringResource(R.string.done_today), stringResource(R.string.workouts_finished), dark = true),
+                Tile("${row?.idle ?: 0}", stringResource(R.string.away), stringResource(R.string.no_workout_in_days, OwnerStats.IDLE_DAYS)),
+                Tile(if (rank > 0) "#$rank" else "–", stringResource(R.string.rank), stringResource(R.string.of_this_month, ranked.size)),
             ))
         }
-        item { PageHeading("Last 4 weeks", "How many of the workouts ${trainer.firstName} gave were finished each week.") }
+        item { PageHeading(stringResource(R.string.last_4_weeks), stringResource(R.string.how_many_of_the_workouts_gave, trainer.firstName)) }
         item { WeeksCard(lastWeeks(mine, today)) }
-        item { PageHeading("${trainer.firstName}'s members", "Tap a member to see their workouts.") }
-        if (members.isEmpty()) item { Text("No members yet.", style = plex(15.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { PageHeading(stringResource(R.string.s_members, trainer.firstName), stringResource(R.string.tap_a_member_to_see_their_2)) }
+        if (members.isEmpty()) item { Text(stringResource(R.string.no_members_yet), style = plex(15.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(members, key = { it.uid }) { m ->
             MemberCard(m, scores[m.uid] ?: Scoring.MemberScore(m.uid, 0, 0, 0, 0, 0.0), idle[m.uid], trainer) {
                 nav.navigate(Routes.gymMember(m.uid))
@@ -270,25 +274,25 @@ internal fun LazyListScope.memberOverview(
             member,
             chip = memberStatus(s, rank == 1 && (s?.points ?: 0) > 0, idle, trainer != null),
             fraction = s?.takeIf { it.due > 0 }?.rate,
-            line = if (s == null || s.due == 0) "No workouts given yet this month"
-                else "Finished ${s.completed} of ${s.due} workouts this month",
-            strip = if (trainer != null) "Trainer · ${trainer.name}" else "No trainer yet",
+            line = if (s == null || s.due == 0) stringResource(R.string.no_workouts_given_yet_this_month)
+                else stringResource(R.string.finished_of_workouts_this_month, s.completed, s.due),
+            strip = if (trainer != null) stringResource(R.string.trainer_2, trainer.name) else stringResource(R.string.no_trainer_yet),
             rank = if (rank > 0 && (s?.points ?: 0) > 0) "#$rank" else null,
         )
     }
     if (actions != null) item { actions() }
     item {
         StatTiles(listOf(
-            Tile("${s?.points ?: 0}", "Points", if (rank > 0 && (s?.points ?: 0) > 0) "#$rank in the gym" else "this month", dark = true),
+            Tile("${s?.points ?: 0}", stringResource(R.string.points), if (rank > 0 && (s?.points ?: 0) > 0) stringResource(R.string.in_the_gym, rank) else stringResource(R.string.this_month_2), dark = true),
             when (since) {
-                null -> Tile("–", "Last workout", "none yet")
-                0 -> Tile("Today", "Last workout", "finished")
-                1 -> Tile("1", "Day ago", "last workout")
-                else -> Tile("$since", "Days ago", "last workout")
+                null -> Tile("–", stringResource(R.string.last_workout), stringResource(R.string.none_yet))
+                0 -> Tile(stringResource(R.string.today_2), stringResource(R.string.last_workout), "finished")
+                1 -> Tile("1", stringResource(R.string.day_ago), stringResource(R.string.last_workout_2))
+                else -> Tile("$since", stringResource(R.string.days_ago), stringResource(R.string.last_workout_2))
             },
-            Tile("%,d".format((s?.volumeKg ?: 0.0).toLong()), "Kg lifted", "this month"),
+            Tile("%,d".format((s?.volumeKg ?: 0.0).toLong()), stringResource(R.string.kg_lifted), stringResource(R.string.this_month_2)),
         ))
     }
-    item { PageHeading("Last 4 weeks", "How many of ${member.firstName}'s workouts were finished each week.") }
+    item { PageHeading(stringResource(R.string.last_4_weeks), stringResource(R.string.how_many_of_s_workouts_were, member.firstName)) }
     item { WeeksCard(lastWeeks(list, today)) }
 }

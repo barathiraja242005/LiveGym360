@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -67,7 +72,7 @@ import com.barathiraja.jk.ui.components.CardBox
 import com.barathiraja.jk.ui.components.RedButton
 import com.barathiraja.jk.ui.theme.Jk
 import com.barathiraja.jk.ui.theme.plex
-import com.barathiraja.jk.gym.plural
+import androidx.compose.ui.res.pluralStringResource
 
 /*
  * The member's side of a coach's workout, built to be read at a glance mid-set: numbers in big type, the how-to
@@ -134,13 +139,13 @@ internal fun TodayWorkoutCard(w: Assignment, coachName: String, restSec: Int, to
     val upcoming = w.epochDay > today
     val missed = w.epochDay < today && !w.done
     val progress = if (w.setsTotal == 0) 0f else w.setsDone / w.setsTotal.toFloat()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Jk.Hero).clickable(onClickLabel = "Open workout", onClick = onOpen)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Jk.Hero).clickable(onClickLabel = stringResource(R.string.open_workout), onClick = onOpen)
         .padding(18.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 val from = (if (w.epochDay == today) "" else dayLabel(w.epochDay, today).uppercase() + " · ") +
-                    (if (coachName.isBlank()) "FROM YOUR COACH" else "FROM COACH ${coachName.uppercase()}")
-                Text(if (w.done) "DONE ✓" else from,
+                    (if (coachName.isBlank()) stringResource(R.string.from_your_coach) else stringResource(R.string.from_coach, coachName.uppercase()))
+                Text(if (w.done) stringResource(R.string.done_3) else from,
                     Modifier.clip(RoundedCornerShape(6.dp)).background(if (w.done) Jk.Yellow else Jk.DarkStrip)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     style = plex(11.sp, FontWeight.Bold, tracking = 0.8.sp), color = if (w.done) Jk.Black else Jk.OnDarkSoft, maxLines = 1)
@@ -176,22 +181,22 @@ internal fun TodayWorkoutCard(w: Assignment, coachName: String, restSec: Int, to
         }
 
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            HeroStat(Icons.Outlined.Timer, "${w.minutes(restSec)} min")
-            HeroStat(Icons.Outlined.FitnessCenter, plural(w.exercises.size, "exercise"))
-            HeroStat(Icons.Outlined.Layers, "${w.setsDone}/${w.setsTotal} sets")
+            HeroStat(Icons.Outlined.Timer, stringResource(R.string.min, w.minutes(restSec)))
+            HeroStat(Icons.Outlined.FitnessCenter, pluralStringResource(R.plurals.exercises, w.exercises.size, w.exercises.size))
+            HeroStat(Icons.Outlined.Layers, stringResource(R.string.sets_4, w.setsDone, w.setsTotal))
         }
 
         Spacer(Modifier.height(16.dp))
         if (w.done || upcoming) Surface(onClick = onOpen, shape = RoundedCornerShape(50), color = Jk.DarkStrip, contentColor = Color.White,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (w.done) "See what you did" else "See the exercises", style = plex(15.sp, FontWeight.SemiBold))
+                Text(if (w.done) stringResource(R.string.see_what_you_did) else stringResource(R.string.see_the_exercises), style = plex(15.sp, FontWeight.SemiBold))
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp))
             }
         } else RedButton(when {
-            w.setsDone > 0 -> "Continue · ${w.setsTotal - w.setsDone} sets left"
-            missed -> "Do it now"
-            else -> "Start workout"
+            w.setsDone > 0 -> stringResource(R.string.continue_sets_left, w.setsTotal - w.setsDone)
+            missed -> stringResource(R.string.do_it_now)
+            else -> stringResource(R.string.start_workout)
         }, onOpen,
             Modifier.fillMaxWidth(), Icons.Filled.PlayArrow)
     }
@@ -209,19 +214,19 @@ private fun HeroStat(icon: ImageVector, text: String) {
 /** Rank on the gym leaderboard: a yellow disc with the place, points, and how far to the next one up. */
 @Composable
 internal fun RankCard(rank: Int, points: Int, gap: Int?, aheadName: String?, onClick: () -> Unit) {
-    CardBox(onClick = onClick, onClickLabel = "Open leaderboard", padding = 14.dp) {
+    CardBox(onClick = onClick, onClickLabel = stringResource(R.string.open_leaderboard), padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(if (points == 0) Jk.Well else Jk.Yellow), contentAlignment = Alignment.Center) {
                 Text(if (points == 0) "–" else "#$rank", style = plex(18.sp, FontWeight.Bold, tracking = (-0.5).sp), color = Jk.Black)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(when { points == 0 -> "Gym leaderboard"; gap == null -> "You're leading the gym"; else -> "${ordinal(rank)} in the gym" },
+                Text(when { points == 0 -> stringResource(R.string.gym_leaderboard); gap == null -> stringResource(R.string.you_re_leading_the_gym); else -> stringResource(R.string.in_the_gym_2, ordinal(rank)) },
                     style = plex(16.sp, FontWeight.Bold), color = Jk.Ink)
                 Text(when {
-                    points == 0 -> "Finish a workout to get on the board"
-                    gap == null -> "$points pts this month"
-                    else -> "$points pts · $gap behind ${aheadName ?: "#${rank - 1}"}"
+                    points == 0 -> stringResource(R.string.finish_a_workout_to_get_on)
+                    gap == null -> stringResource(R.string.pts_this_month, points)
+                    else -> stringResource(R.string.pts_behind, points, gap, aheadName ?: "#${rank - 1}")
                 }, style = plex(14.sp), color = Jk.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(22.dp), tint = Jk.Muted)
@@ -246,15 +251,15 @@ internal fun SessionSummary(w: Assignment, dayText: String, restSec: Int, locked
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(dayText.uppercase(), style = plex(11.sp, FontWeight.Bold, tracking = 0.8.sp), color = Jk.OnDarkMuted)
-                Text("${w.setsDone} of ${w.setsTotal} sets", style = plex(22.sp, FontWeight.Bold, tracking = (-0.5).sp), color = Color.White)
-                Text("${w.exercisesDone}/${w.exercises.size} exercises · ~${w.minutes(restSec)} min", style = plex(14.sp), color = Jk.OnDarkSoft)
+                Text(stringResource(R.string.of_sets, w.setsDone, w.setsTotal), style = plex(22.sp, FontWeight.Bold, tracking = (-0.5).sp), color = Color.White)
+                Text(stringResource(R.string.exercises_min, w.exercisesDone, w.exercises.size, w.minutes(restSec)), style = plex(14.sp), color = Jk.OnDarkSoft)
             }
         }
-        if (locked) Text("Opens on $dayText", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(Jk.DarkStrip)
+        if (locked) Text(stringResource(R.string.opens_on, dayText), Modifier.padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(Jk.DarkStrip)
             .padding(horizontal = 10.dp, vertical = 6.dp), style = plex(13.sp, FontWeight.SemiBold), color = Jk.Yellow)
         if (w.trainerNote.isNotBlank()) {
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Jk.DarkStrip)
-                .clickable(role = Role.Button, onClickLabel = if (noteOpen) "Fold coach note" else "Read coach note") { noteOpen = !noteOpen }
+                .clickable(role = Role.Button, onClickLabel = if (noteOpen) stringResource(R.string.fold_coach_note) else stringResource(R.string.read_coach_note)) { noteOpen = !noteOpen }
                 .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(18.dp).offset(y = 1.dp), tint = Jk.Yellow)
                 Spacer(Modifier.width(8.dp))
@@ -285,7 +290,7 @@ internal fun ExerciseCard(
     val next = if (current) e.sets.indexOfFirst { !it.done } else -1
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Jk.Card)
         .then(if (current && canTick) Modifier.border(2.dp, Jk.Ink, RoundedCornerShape(20.dp)) else Modifier)) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Fold $name" else "Open $name") { open = !open }.padding(12.dp),
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) stringResource(R.string.fold, name) else stringResource(R.string.open, name)) { open = !open }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color.White)) {
@@ -300,12 +305,12 @@ internal fun ExerciseCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, style = plex(16.sp, FontWeight.Bold, line = 20.sp), color = Jk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (e.done) "Done · ${setsLine(e)}" else ex?.primary?.joinToString(" · ") { it.replaceFirstChar(Char::uppercase) }.orEmpty(),
+                Text(if (e.done) stringResource(R.string.done_4, setsLine(e)) else ex?.primary?.joinToString(" · ") { it.replaceFirstChar(Char::uppercase) }.orEmpty(),
                     style = plex(13.sp), color = Jk.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (ex != null) Surface(onClick = { onHowTo(ex.id) }, shape = CircleShape, color = Jk.Well, contentColor = Jk.Ink,
                 modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Info, "How to do $name", Modifier.size(20.dp)) }
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Info, stringResource(R.string.how_to_do, name), Modifier.size(20.dp)) }
             }
         }
 
@@ -315,7 +320,7 @@ internal fun ExerciseCard(
                 if (cue.swap != null) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(16.dp), tint = Jk.Muted)
                     Spacer(Modifier.width(4.dp))
-                    Text("Machine busy? ${cue.swap}", style = plex(12.sp, FontWeight.Medium), color = Jk.Muted)
+                    Text(stringResource(R.string.machine_busy, cue.swap), style = plex(12.sp, FontWeight.Medium), color = Jk.Muted)
                 }
                 TipChips(cue.tips, Modifier.padding(top = 10.dp))
                 Spacer(Modifier.height(12.dp))
@@ -331,7 +336,7 @@ private fun setsLine(e: AssignedExercise): String {
     val s = e.sets.firstOrNull() ?: return ""
     if (s.timed) return "${e.sets.size} × ${formatDuration(s.seconds.toLong())}"
     val w = weightLabel(e.sets.maxOf { it.weightKg }, e.exerciseId)
-    return "${e.sets.size} × ${e.sets.maxOf { it.reps }}" + when (w) { "–" -> ""; "BW" -> " · bodyweight"; else -> " @ $w kg" }
+    return "${e.sets.size} × ${e.sets.maxOf { it.reps }}" + when (w) { "–" -> ""; Strings.get(R.string.bw) -> Strings.get(R.string.bodyweight); else -> Strings.get(R.string.kg_5, w) }
 }
 
 /** The target in three big numbers: sets, reps (the coach's range when there is one) and weight. */
@@ -341,11 +346,11 @@ private fun TargetStrip(e: AssignedExercise, repRange: String?) {
     val reps = repRange ?: e.sets.map { it.reps }.distinct().sorted().let { if (it.size > 1) "${it.first()}–${it.last()}" else "${it.firstOrNull() ?: 0}" }
     val kg = weightLabel(e.sets.maxOfOrNull { it.weightKg } ?: 0f, e.exerciseId)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Jk.Well).padding(vertical = 10.dp)) {
-        TargetCell("${e.sets.size}", "sets", Modifier.weight(1f))
+        TargetCell("${e.sets.size}", stringResource(R.string.sets_5), Modifier.weight(1f))
         if (timed) TargetCell(formatDuration((e.sets.maxOfOrNull { it.seconds } ?: 0).toLong()), "each", Modifier.weight(1f))
         else {
-            TargetCell(reps, "reps", Modifier.weight(1f))
-            TargetCell(kg, if (kg == "BW") "bodyweight" else "kg", Modifier.weight(1f))
+            TargetCell(reps, stringResource(R.string.reps_2), Modifier.weight(1f))
+            TargetCell(kg, if (kg == "BW") "bodyweight" else stringResource(R.string.kg_2), Modifier.weight(1f))
         }
     }
 }
@@ -364,8 +369,8 @@ private fun SetTable(e: AssignedExercise, next: Int, canTick: Boolean, onToggle:
     val timed = e.sets.any { it.timed }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.padding(horizontal = 12.dp)) {
-            Header("SET", Modifier.width(40.dp))
-            if (timed) Header("TIME", Modifier.weight(1f)) else { Header("KG", Modifier.weight(1f)); Header("REPS", Modifier.weight(1f)) }
+            Header(stringResource(R.string.set_2), Modifier.width(40.dp))
+            if (timed) Header(stringResource(R.string.time_3), Modifier.weight(1f)) else { Header(stringResource(R.string.kg), Modifier.weight(1f)); Header(stringResource(R.string.reps_3), Modifier.weight(1f)) }
             Spacer(Modifier.width(44.dp))
         }
         e.sets.forEachIndexed { i, s -> SetLine(i, s, e.exerciseId, isNext = i == next, canTick = canTick) { onToggle(i) } }
@@ -384,7 +389,7 @@ private fun SetLine(i: Int, s: SetSpec, exerciseId: String, isNext: Boolean, can
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(bg)
             .then(if (!isNext && !s.done) Modifier.border(BorderStroke(1.dp, Jk.Line), RoundedCornerShape(14.dp)) else Modifier)
-            .clickable(enabled = canTick, role = Role.Checkbox, onClickLabel = if (s.done) "Untick set ${i + 1}" else "Tick set ${i + 1}", onClick = onTick)
+            .clickable(enabled = canTick, role = Role.Checkbox, onClickLabel = if (s.done) stringResource(R.string.untick_set, i + 1) else stringResource(R.string.tick_set, i + 1), onClick = onTick)
             .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -416,7 +421,7 @@ fun ExerciseFacts(ex: Exercise) {
             FactChip(ex.equipment.replaceFirstChar(Char::uppercase), Jk.Well, Jk.Ink)
             ex.mechanic?.let { FactChip(it.replaceFirstChar(Char::uppercase), Jk.Well, Jk.Ink) }
         }
-        Text("WORKS", style = plex(11.sp, FontWeight.Bold, tracking = 1.sp), color = Jk.Muted)
+        Text(stringResource(R.string.works), style = plex(11.sp, FontWeight.Bold, tracking = 1.sp), color = Jk.Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ex.primary.forEach { FactChip(it.replaceFirstChar(Char::uppercase), Jk.Red, Color.White) }
             ex.secondary.forEach { m ->
@@ -464,13 +469,13 @@ fun HowToSteps(steps: List<String>) {
     val shown = steps.mapNotNull { full -> shortStep(full)?.let { it to full } }
     if (shown.isEmpty()) return
     Column {
-        Text("HOW TO", style = plex(11.sp, FontWeight.Bold, tracking = 1.sp), color = Jk.Muted)
+        Text(stringResource(R.string.how_to), style = plex(11.sp, FontWeight.Bold, tracking = 1.sp), color = Jk.Muted)
         Spacer(Modifier.height(8.dp))
         shown.forEachIndexed { i, (short, full) ->
             var open by rememberSaveable(i) { mutableStateOf(false) }
             val more = full.trim().trimEnd('.') != short
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = more, onClickLabel = if (open) "Show less" else "Show the whole step") { open = !open }
+                .clickable(enabled = more, onClickLabel = if (open) stringResource(R.string.show_less) else stringResource(R.string.show_the_whole_step)) { open = !open }
                 .padding(vertical = 7.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.size(26.dp).clip(CircleShape).background(Jk.Ink), contentAlignment = Alignment.Center) {
                     Text("${i + 1}", style = plex(12.sp, FontWeight.Bold), color = Jk.OnInk)
@@ -480,7 +485,7 @@ fun HowToSteps(steps: List<String>) {
                     Text(short, style = plex(15.sp, FontWeight.SemiBold, line = 20.sp), color = Jk.Ink)
                     if (open) Text(full, Modifier.padding(top = 4.dp), style = plex(13.sp, line = 18.sp), color = Jk.Muted)
                 }
-                if (more) Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, if (open) "Less" else "More",
+                if (more) Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, if (open) stringResource(R.string.less) else stringResource(R.string.more),
                     Modifier.size(20.dp), tint = Jk.Muted)
             }
         }

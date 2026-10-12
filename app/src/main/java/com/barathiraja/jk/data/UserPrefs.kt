@@ -215,6 +215,11 @@ class UserPrefs(context: Context) {
         get() = sp.getBoolean("vegOnly", false)
         set(v) = sp.edit().putBoolean("vegOnly", v).apply()
 
+    /** Ingredient ids the member said they have (the Cook screen), kept as one comma-separated string. */
+    var kitchen: Set<String>
+        get() = sp.getString("kitchen", null)?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        set(v) = sp.edit().putString("kitchen", v.sorted().joinToString(",")).apply()
+
     private fun readProfile() = Profile(
         onboarded = sp.getBoolean("onboarded", false),
         name = sp.getString("name", "") ?: "",

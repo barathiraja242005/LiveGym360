@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -111,21 +116,21 @@ fun SignInScreen(gvm: GymViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Logo(44, onDark = true)
                 Spacer(Modifier.width(12.dp))
-                Text("JK Gym", style = plex(16.sp, FontWeight.Bold), color = Color.White)
+                Text(stringResource(R.string.jk_gym), style = plex(16.sp, FontWeight.Bold), color = Color.White)
             }
             Spacer(Modifier.height(32.dp))
-            Text("Your whole gym,\nin one place.", style = plex(28.sp, FontWeight.Bold, line = 35.sp, tracking = (-1).sp), color = Color.White)
+            Text(stringResource(R.string.your_whole_gym_nin_one_place), style = plex(28.sp, FontWeight.Bold, line = 35.sp, tracking = (-1).sp), color = Color.White)
             Box(Modifier.padding(top = 14.dp).width(56.dp).height(6.dp).clip(RoundedCornerShape(50)).background(Jk.Red))
             Spacer(Modifier.height(24.dp))
             listOf(
-                "Owners see who trained today",
-                "Trainers send workouts to members",
-                "Members log every set and earn awards",
+                stringResource(R.string.owners_see_who_trained_today),
+                stringResource(R.string.trainers_send_workouts_to_members),
+                stringResource(R.string.members_log_every_set_and_earn),
             ).forEach { Point(it) }
         }
         Spacer(Modifier.height(4.dp))
         RedButton(
-            if (busy) "Signing in…" else "Continue with Google", { gvm.clearMessage(); gvm.signIn(context) },
+            if (busy) stringResource(R.string.signing_in) else stringResource(R.string.continue_with_google), { gvm.clearMessage(); gvm.signIn(context) },
             Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy,
             leading = {
                 if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Jk.Muted, strokeWidth = 2.dp)
@@ -134,10 +139,10 @@ fun SignInScreen(gvm: GymViewModel) {
                 }
             },
         )
-        Text("We use your Google name and photo so your gym knows it's you.", Modifier.fillMaxWidth(),
+        Text(stringResource(R.string.we_use_your_google_name_and), Modifier.fillMaxWidth(),
             style = plex(13.sp, line = 18.sp), color = Jk.Muted, textAlign = TextAlign.Center)
         message?.let { ErrorText(it) }
-        Text("Try it with test data", style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink, textAlign = TextAlign.Center,
+        Text(stringResource(R.string.try_it_with_test_data), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(50)).clickable(role = Role.Button) { gvm.setTestMode(true) }
                 .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 14.dp))
     }
@@ -178,37 +183,37 @@ fun ChooseRoleScreen(gvm: GymViewModel, userName: String) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Logo(36)
                 Spacer(Modifier.weight(1f))
-                Text("Use another account", style = plex(13.sp, FontWeight.SemiBold), color = Jk.Ink,
+                Text(stringResource(R.string.use_another_account), style = plex(13.sp, FontWeight.SemiBold), color = Jk.Ink,
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { gvm.signOut() }
                         .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp))
             }
             Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                Text("Hi ${tidyName(userName).substringBefore(' ').ifBlank { "there" }}", style = plex(25.sp, FontWeight.Bold, tracking = (-0.6).sp),
+                Text(stringResource(R.string.hi, tidyName(userName).substringBefore(' ').ifBlank { "there" }), style = plex(25.sp, FontWeight.Bold, tracking = (-0.6).sp),
                     color = Jk.Ink)
-                Text("Who are you at the gym?", style = plex(15.sp, line = 21.sp), color = Jk.Muted)
+                Text(stringResource(R.string.who_are_you_at_the_gym), style = plex(15.sp, line = 21.sp), color = Jk.Muted)
             }
-            RoleCard(Icons.Outlined.Storefront, "I own the gym", "Set up your gym and see how everyone is doing.") { mode = JoinMode.OWNER; text = "" }
-            RoleCard(Icons.Outlined.Badge, "I'm a trainer", "I coach members. The owner gave me the gym code.") { mode = JoinMode.TRAINER; text = "" }
-            RoleCard(Icons.Outlined.FitnessCenter, "I'm a member", "I train here. My trainer gave me a code.") { mode = JoinMode.MEMBER; text = "" }
+            RoleCard(Icons.Outlined.Storefront, stringResource(R.string.i_own_the_gym), stringResource(R.string.set_up_your_gym_and_see)) { mode = JoinMode.OWNER; text = "" }
+            RoleCard(Icons.Outlined.Badge, stringResource(R.string.i_m_a_trainer), stringResource(R.string.i_coach_members_the_owner_gave)) { mode = JoinMode.TRAINER; text = "" }
+            RoleCard(Icons.Outlined.FitnessCenter, stringResource(R.string.i_m_a_member), stringResource(R.string.i_train_here_my_trainer_gave)) { mode = JoinMode.MEMBER; text = "" }
         } else {
             Surface(onClick = { mode = JoinMode.CHOOSE; gvm.clearMessage() }, shape = CircleShape, color = Jk.Card,
                 contentColor = Jk.Ink, modifier = Modifier.padding(top = 8.dp).size(48.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", Modifier.size(24.dp)) }
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), Modifier.size(24.dp)) }
             }
             val isCode = mode != JoinMode.OWNER
             PageTitle(
-                when (mode) { JoinMode.OWNER -> "Name your gym"; JoinMode.TRAINER -> "Join as a trainer"; else -> "Join your trainer" },
+                when (mode) { JoinMode.OWNER -> stringResource(R.string.name_your_gym); JoinMode.TRAINER -> stringResource(R.string.join_as_a_trainer); else -> stringResource(R.string.join_your_trainer) },
                 when (mode) {
-                    JoinMode.OWNER -> "Members and trainers will see this name. You'll get a code to give your trainers."
-                    JoinMode.TRAINER -> "Type the 6-letter gym code from the owner. The owner then says yes with one tap."
-                    else -> "Type the 6-letter code your trainer gave you."
+                    JoinMode.OWNER -> stringResource(R.string.members_and_trainers_will_see_this)
+                    JoinMode.TRAINER -> stringResource(R.string.type_the_6_letter_gym_code)
+                    else -> stringResource(R.string.type_the_6_letter_code_your)
                 },
             )
             OutlinedTextField(
                 text, { text = if (isCode) codeFrom(it) else it.take(40) },
                 Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp),
-                label = { Text(if (isCode) "Code" else "Gym name", style = plex(14.sp)) },
-                placeholder = { Text(if (isCode) "ABC123" else "e.g. Iron Temple Fitness", style = plex(if (isCode) 21.sp else 16.sp)) },
+                label = { Text(if (isCode) stringResource(R.string.code) else stringResource(R.string.gym_name), style = plex(14.sp)) },
+                placeholder = { Text(if (isCode) stringResource(R.string.abc123) else stringResource(R.string.e_g_iron_temple_fitness), style = plex(if (isCode) 21.sp else 16.sp)) },
                 textStyle = if (isCode) plex(22.sp, FontWeight.SemiBold, tracking = 6.sp).copy(fontFamily = CodeFont, color = Jk.Ink)
                     else plex(16.sp, FontWeight.SemiBold).copy(color = Jk.Ink),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Jk.Ink, focusedLabelColor = Jk.Ink, cursorColor = Jk.Red,
@@ -218,7 +223,7 @@ fun ChooseRoleScreen(gvm: GymViewModel, userName: String) {
             message?.let { ErrorText(it) }
             val ready = !busy && (if (isCode) text.length == 6 else text.isNotBlank())
             RedButton(
-                if (busy) "Please wait…" else if (mode == JoinMode.OWNER) "Create my gym" else "Join",
+                if (busy) stringResource(R.string.please_wait) else if (mode == JoinMode.OWNER) stringResource(R.string.create_my_gym) else stringResource(R.string.join),
                 {
                     gvm.clearMessage()
                     when (mode) {
@@ -266,15 +271,15 @@ fun WaitingScreen(gvm: GymViewModel, gym: Gym?, removed: Boolean) {
             contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.HourglassTop, null, Modifier.size(40.dp), tint = if (removed) Tone.BAD.ink else Jk.Black)
         }
-        Text(if (removed) "You're no longer part of ${gym?.name ?: "this gym"}" else "Waiting for the owner",
+        Text(if (removed) stringResource(R.string.you_re_no_longer_part_of, gym?.name ?: Strings.get(R.string.this_gym)) else stringResource(R.string.waiting_for_the_owner),
             Modifier.fillMaxWidth(), style = plex(21.sp, FontWeight.Bold, line = 27.sp), color = Jk.Ink, textAlign = TextAlign.Center)
         Text(
-            if (removed) "Ask the gym owner if this is a mistake, or join another gym."
-            else "We've asked the owner of ${gym?.name ?: "the gym"} to let you in. This screen moves on by itself once they say yes.",
+            if (removed) stringResource(R.string.ask_the_gym_owner_if_this)
+            else stringResource(R.string.we_ve_asked_the_owner_of, gym?.name ?: Strings.get(R.string.the_gym)),
             Modifier.fillMaxWidth(), style = plex(15.sp, line = 21.sp), textAlign = TextAlign.Center, color = Jk.Muted,
         )
         Spacer(Modifier.height(8.dp))
-        PlainButton(if (removed) "Join another gym" else "Use a different code", { gvm.leaveGym() }, Modifier.fillMaxWidth())
-        PlainButton("Sign out", { gvm.signOut() }, Modifier.fillMaxWidth(), ink = Jk.RedText)
+        PlainButton(if (removed) stringResource(R.string.join_another_gym) else stringResource(R.string.use_a_different_code), { gvm.leaveGym() }, Modifier.fillMaxWidth())
+        PlainButton(stringResource(R.string.sign_out), { gvm.signOut() }, Modifier.fillMaxWidth(), ink = Jk.RedText)
     }
 }

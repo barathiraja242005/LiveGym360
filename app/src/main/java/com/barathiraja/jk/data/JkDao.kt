@@ -87,6 +87,12 @@ interface JkDao : SessionStore {
     @Query("SELECT * FROM step_days WHERE epochDay >= :fromDay ORDER BY epochDay")
     fun stepsSince(fromDay: Long): Flow<List<StepDay>>
 
+    @Query("SELECT * FROM step_days WHERE epochDay BETWEEN :from AND :to")
+    suspend fun stepsBetween(from: Long, to: Long): List<StepDay>
+
+    @Query("SELECT steps FROM step_days WHERE epochDay = :day")
+    suspend fun stepsOn(day: Long): Int?
+
     // Exercise flags
     @Upsert
     suspend fun upsertFlag(flag: ExerciseFlag)
