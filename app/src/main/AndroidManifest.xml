@@ -36,7 +36,7 @@
         <activity
             android:name=".steps.StepsPrivacyActivity"
             android:exported="true"
-            android:label="Steps in JK">
+            android:label="Steps in Prime ParadoX">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>

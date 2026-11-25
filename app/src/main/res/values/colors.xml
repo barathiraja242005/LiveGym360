@@ -1,3 +1,4 @@
 <resources>
     <color name="jk_ink">#FF0A0A0A</color>
+    <color name="jk_launch_surface">#FFFFFFFF</color>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Everything JK shows on screen. Translations go in values-xx/strings.xml with the same names. -->
 <resources>
-    <string name="app_name">JK</string>
+    <string name="app_name">Prime ParadoX</string>
     <string name="abc123" translatable="false">ABC123</string>
     <string name="account">Account</string>
     <string name="add">Add</string>
