@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +55,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.barathiraja.jk.gym.Person
 import com.barathiraja.jk.gym.Role
 import com.barathiraja.jk.ui.GymViewModel
+import com.barathiraja.jk.ui.components.PersonAvatar
+import com.barathiraja.jk.ui.components.PlainButton
+import com.barathiraja.jk.ui.components.RedButton
+import com.barathiraja.jk.ui.theme.Jk
+import com.barathiraja.jk.ui.theme.plex
 
 /*
  * The owner's people tools, at the bottom of a trainer's or member's page: move a member to another trainer,
@@ -68,14 +78,14 @@ private fun TrainerOption(p: Person, note: String, selected: Boolean, onClick: (
             .heightIn(min = 50.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OwnerAvatar(p.photoUrl, p.name, 40.dp)
+        PersonAvatar(p.photoUrl, p.name, 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(p.name, style = plex(15.sp, FontWeight.SemiBold), color = cs.onSurface, maxLines = 1)
             Text(note, style = plex(13.sp), color = cs.onSurfaceVariant, maxLines = 1)
         }
-        Box(Modifier.size(24.dp).clip(CircleShape).background(if (selected) Owner.Red else Color.Transparent)
-            .border(1.5.dp, if (selected) Owner.Red else cs.outline, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(if (selected) Jk.Red else Color.Transparent)
+            .border(1.5.dp, if (selected) Jk.Red else cs.outline, CircleShape), contentAlignment = Alignment.Center) {
             if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), tint = Color.White)
         }
     }
@@ -90,24 +100,24 @@ internal fun ChangeTrainerDialog(member: Person, gvm: GymViewModel, onDismiss: (
     val chosen = trainers.firstOrNull { it.uid == pick }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Who trains ${member.firstName}?") },
+        title = { Text(stringResource(R.string.who_trains, member.firstName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (trainers.isEmpty()) Text("There are no trainers yet. Share your gym code so one can join.", style = plex(15.sp, line = 21.sp))
-                else Text("${member.firstName}'s new workouts will come from this trainer. Past workouts stay as they are.",
+                if (trainers.isEmpty()) Text(stringResource(R.string.there_are_no_trainers_yet_share), style = plex(15.sp, line = 21.sp))
+                else Text(stringResource(R.string.s_new_workouts_will_come_from, member.firstName),
                     style = plex(14.sp, line = 19.sp), modifier = Modifier.padding(bottom = 8.dp))
                 trainers.forEach { t ->
                     val n = gvm.membersOf(t.uid).size
-                    TrainerOption(t, if (t.uid == member.trainerUid) "Trains ${member.firstName} now" else "Trains ${plural(n, "member")}", t.uid == pick) { pick = t.uid }
+                    TrainerOption(t, if (t.uid == member.trainerUid) stringResource(R.string.trains_now, member.firstName) else stringResource(R.string.trains, Strings.plural(R.plurals.members, n)), t.uid == pick) { pick = t.uid }
                 }
             }
         },
         confirmButton = {
             TextButton(enabled = chosen != null && chosen.uid != member.trainerUid, onClick = { onDismiss(); gvm.changeTrainer(member, chosen!!) }) {
-                Text(chosen?.let { "Move to ${it.firstName}" } ?: "Move", style = plex(14.sp, FontWeight.SemiBold))
+                Text(chosen?.let { stringResource(R.string.move_to, it.firstName) } ?: stringResource(R.string.move), style = plex(14.sp, FontWeight.SemiBold))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = plex(14.sp, FontWeight.SemiBold), color = Owner.Ink) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } },
     )
 }
 
@@ -127,29 +137,29 @@ internal fun RemovePersonDialog(p: Person, gvm: GymViewModel, onDismiss: () -> U
     val moveTo = others.firstOrNull { it.uid == pick }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Remove ${p.firstName} from the gym?") },
+        title = { Text(stringResource(R.string.remove_from_the_gym, p.firstName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${p.firstName} won't be able to open your gym in JK any more. Their past workouts stay in the records.",
+                Text(stringResource(R.string.won_t_be_able_to_open, p.firstName),
                     style = plex(14.sp, line = 19.sp))
                 if (theirs.isNotEmpty()) {
                     if (others.isEmpty()) Text(
-                        "${p.firstName} trains ${plural(theirs.size, "member")}. There is no other trainer, so they will have no trainer until you choose one.",
+                        stringResource(R.string.trains_there_is_no_other_trainer, p.firstName, Strings.plural(R.plurals.members, theirs.size)),
                         style = plex(14.sp, line = 19.sp, weight = FontWeight.SemiBold), modifier = Modifier.padding(top = 10.dp),
                     ) else {
-                        Text("Who should train ${p.firstName}'s ${plural(theirs.size, "member")}?", style = plex(15.sp, FontWeight.SemiBold),
+                        Text(stringResource(R.string.who_should_train_s, p.firstName, Strings.plural(R.plurals.members, theirs.size)), style = plex(15.sp, FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                        others.forEach { t -> TrainerOption(t, "Trains ${plural(gvm.membersOf(t.uid).size, "member")}", t.uid == pick) { pick = t.uid } }
+                        others.forEach { t -> TrainerOption(t, stringResource(R.string.trains, Strings.plural(R.plurals.members, gvm.membersOf(t.uid).size)), t.uid == pick) { pick = t.uid } }
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { onDismiss(); gvm.removeFromGym(p, moveTo); onRemoved() }) {
-                Text("Remove ${p.firstName}", style = plex(14.sp, FontWeight.SemiBold), color = Owner.RedText)
+                Text(stringResource(R.string.remove_2, p.firstName), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep ${p.firstName}", style = plex(14.sp, FontWeight.SemiBold), color = Owner.Ink) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep, p.firstName), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } },
     )
 }
 
@@ -164,12 +174,12 @@ internal fun OwnerPersonActions(p: Person, gvm: GymViewModel, onRemoved: () -> U
     var removing by remember { mutableStateOf(false) }
     val member = p.role == Role.MEMBER
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RedButton("Message", { context.whatsApp("Hi ${p.firstName}, ") }, Modifier.weight(1f),
+        RedButton(stringResource(R.string.message_2), { context.whatsApp(Strings.get(R.string.hi_2, p.firstName)) }, Modifier.weight(1f),
             Icons.AutoMirrored.Outlined.Send)
-        if (member) PlainButton("Trainer", { changing = true }, Modifier.weight(1f), Icons.Outlined.SwapHoriz)
-        Surface(onClick = { removing = true }, shape = CircleShape, color = Owner.Card, contentColor = Owner.RedText,
-            border = BorderStroke(1.5.dp, Owner.Line), modifier = Modifier.size(48.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PersonRemove, "Remove ${p.firstName} from the gym", Modifier.size(20.dp)) }
+        if (member) PlainButton(stringResource(R.string.trainer), { changing = true }, Modifier.weight(1f), Icons.Outlined.SwapHoriz)
+        Surface(onClick = { removing = true }, shape = CircleShape, color = Jk.Card, contentColor = Jk.RedText,
+            border = BorderStroke(1.5.dp, Jk.Line), modifier = Modifier.size(48.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PersonRemove, stringResource(R.string.remove_from_the_gym_2, p.firstName), Modifier.size(20.dp)) }
         }
     }
     if (changing) ChangeTrainerDialog(p, gvm) { changing = false }
@@ -181,11 +191,11 @@ internal fun OwnerPersonActions(p: Person, gvm: GymViewModel, onRemoved: () -> U
 internal fun TrainerPersonActions(member: Person, onAssign: () -> Unit, onRemove: () -> Unit) {
     val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RedButton("Assign", onAssign, Modifier.weight(1f), Icons.Outlined.Add)
-        PlainButton("Message", { context.whatsApp("Hi ${member.firstName}, ") }, Modifier.weight(1f), Icons.AutoMirrored.Outlined.Send)
-        Surface(onClick = onRemove, shape = CircleShape, color = Owner.Card, contentColor = Owner.RedText,
-            border = BorderStroke(1.5.dp, Owner.Line), modifier = Modifier.size(48.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PersonRemove, "Remove ${member.firstName} from your members", Modifier.size(20.dp)) }
+        RedButton(stringResource(R.string.assign), onAssign, Modifier.weight(1f), Icons.Outlined.Add)
+        PlainButton(stringResource(R.string.message_2), { context.whatsApp(Strings.get(R.string.hi_2, member.firstName)) }, Modifier.weight(1f), Icons.AutoMirrored.Outlined.Send)
+        Surface(onClick = onRemove, shape = CircleShape, color = Jk.Card, contentColor = Jk.RedText,
+            border = BorderStroke(1.5.dp, Jk.Line), modifier = Modifier.size(48.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PersonRemove, stringResource(R.string.remove_from_your_members, member.firstName), Modifier.size(20.dp)) }
         }
     }
 }

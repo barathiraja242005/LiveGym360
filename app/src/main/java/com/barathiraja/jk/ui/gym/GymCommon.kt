@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,18 +53,28 @@ import com.barathiraja.jk.gym.AssignStatus
 import com.barathiraja.jk.gym.Assignment
 import com.barathiraja.jk.gym.Person
 import com.barathiraja.jk.gym.Role
-import com.barathiraja.jk.ui.GymState
+import com.barathiraja.jk.gym.GymState
 import com.barathiraja.jk.ui.GymViewModel
 import com.barathiraja.jk.ui.components.formatDuration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.barathiraja.jk.ui.components.CardBox
+import com.barathiraja.jk.ui.components.PersonAvatar
+import com.barathiraja.jk.ui.components.PlainButton
+import com.barathiraja.jk.ui.components.StatusChip
+import com.barathiraja.jk.ui.theme.Jk
+import com.barathiraja.jk.ui.theme.Tone
+import com.barathiraja.jk.ui.theme.plex
+import com.barathiraja.jk.gym.MAX_KG
+import com.barathiraja.jk.gym.MAX_REPS
+import com.barathiraja.jk.gym.MAX_SET_SECONDS
 
 private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM")
 
 fun dayLabel(epochDay: Long, today: Long): String = when (epochDay) {
-    today -> "Today"
-    today + 1 -> "Tomorrow"
-    today - 1 -> "Yesterday"
+    today -> Strings.get(R.string.today_2)
+    today + 1 -> Strings.get(R.string.tomorrow)
+    today - 1 -> Strings.get(R.string.yesterday)
     else -> LocalDate.ofEpochDay(epochDay).format(dayFmt)
 }
 
@@ -67,37 +82,27 @@ fun dayLabel(epochDay: Long, today: Long): String = when (epochDay) {
 @Composable
 fun StatusPill(a: Assignment?, today: Long, modifier: Modifier = Modifier) {
     val (text, tone) = when {
-        a == null -> "Nothing assigned" to Tone.NONE
-        a.status == AssignStatus.DONE -> (if (a.verified) "Done · verified" else "Done") to Tone.GOOD
-        a.status == AssignStatus.IN_PROGRESS -> "${a.exercisesDone}/${a.exercises.size} in progress" to Tone.WARN
-        a.epochDay < today -> "Missed" to Tone.BAD
-        else -> "Not started" to Tone.NONE
+        a == null -> stringResource(R.string.nothing_assigned) to Tone.NONE
+        a.status == AssignStatus.DONE -> (if (a.verified) stringResource(R.string.done_verified) else stringResource(R.string.done)) to Tone.GOOD
+        a.status == AssignStatus.IN_PROGRESS -> stringResource(R.string.in_progress, a.exercisesDone, a.exercises.size) to Tone.WARN
+        a.epochDay < today -> stringResource(R.string.missed) to Tone.BAD
+        else -> stringResource(R.string.not_started) to Tone.NONE
     }
-    OwnerChip(text, tone, modifier)
+    StatusChip(text, tone, modifier)
 }
 
 /** A person's photo and name in a row, with an optional line under the name and something on the right. */
 @Composable
 internal fun MemberLine(p: Person, modifier: Modifier = Modifier, size: Dp = 44.dp, trailing: @Composable () -> Unit = {}, sub: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OwnerAvatar(p.photoUrl, p.name, size)
+        PersonAvatar(p.photoUrl, p.name, size)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, style = plex(16.sp, FontWeight.SemiBold), color = Owner.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, style = plex(16.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             sub()
         }
         trailing()
     }
-}
-
-/** The signed-in person's photo in a page header; tapping it opens their profile. */
-@Composable
-internal fun ProfileButton(p: Person, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape)
-            .clickable(onClickLabel = "Open your profile", role = SemanticsRole.Button, onClick = onClick)
-            .semantics { contentDescription = "Your profile" },
-    ) { OwnerAvatar(p.photoUrl, p.name, 48.dp) }
 }
 
 /** Completion rate as a percentage string, or "–" when nothing was due. */
@@ -110,48 +115,69 @@ fun GymAccountCard(gvm: GymViewModel) {
     var confirmSignOut by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     when (val s = state) {
-        is GymState.Ready -> OwnerCardBox {
+        is GymState.Ready -> CardBox {
             Column {
-                Text(s.gym.name, style = plex(17.sp, FontWeight.SemiBold), color = Owner.Ink)
-                val role = when (s.me.role) { Role.OWNER -> "Owner"; Role.TRAINER -> "Trainer"; Role.MEMBER -> "Member" }
-                Text(role + (gvm.trainerOf(s.me)?.let { " · Coach ${it.name}" } ?: ""), style = plex(15.sp), color = Owner.Muted)
+                Text(s.gym.name, style = plex(17.sp, FontWeight.SemiBold), color = Jk.Ink)
+                val role = when (s.me.role) { Role.OWNER -> stringResource(R.string.owner); Role.TRAINER -> stringResource(R.string.trainer); Role.MEMBER -> stringResource(R.string.member_2) }
+                Text(role + (gvm.trainerOf(s.me)?.let { stringResource(R.string.coach, it.name) } ?: ""), style = plex(15.sp), color = Jk.Muted)
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (s.me.role != Role.OWNER) PlainButton("Leave gym", { confirmLeave = true }, ink = Owner.RedText)
-                    PlainButton("Sign out", { confirmSignOut = true })
+                    if (s.me.role != Role.OWNER) PlainButton(stringResource(R.string.leave_gym), { confirmLeave = true }, ink = Jk.RedText)
+                    PlainButton(stringResource(R.string.sign_out), { confirmSignOut = true })
                 }
+                if (s.me.role != Role.OWNER) DeleteAccountButton(gvm, Modifier.padding(top = 4.dp))
             }
         }
         else -> {}
     }
     if (confirmSignOut) AlertDialog(onDismissRequest = { confirmSignOut = false },
-        title = { Text("Sign out?") },
-        text = { Text("Your gym workouts stay safe in the gym. Personal data on this phone (water, diet, history) will be cleared.") },
-        confirmButton = { TextButton(onClick = { confirmSignOut = false; gvm.signOut() }) { Text("Sign out") } },
-        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } })
+        title = { Text(stringResource(R.string.sign_out_2)) },
+        text = { Text(stringResource(R.string.your_gym_workouts_stay_safe_in)) },
+        confirmButton = { TextButton(onClick = { confirmSignOut = false; gvm.signOut() }) { Text(stringResource(R.string.sign_out)) } },
+        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) } })
     if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false },
-        title = { Text("Leave the gym?") },
-        text = { Text("You'll stop getting workouts from your trainer here. You can join again with a code.") },
-        confirmButton = { TextButton(onClick = { confirmLeave = false; gvm.leaveGym() }) { Text("Leave") } },
-        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancel") } })
+        title = { Text(stringResource(R.string.leave_the_gym)) },
+        text = { Text(stringResource(R.string.you_ll_stop_getting_workouts_from)) },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; gvm.leaveGym() }) { Text(stringResource(R.string.leave)) } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+/**
+ * "Delete my account", with a confirmation that says exactly what goes and what stays. Not for the owner, whose
+ * account runs the gym.
+ */
+@Composable
+internal fun DeleteAccountButton(gvm: GymViewModel, modifier: Modifier = Modifier) {
+    var asking by remember { mutableStateOf(false) }
+    TextButton(onClick = { asking = true }, modifier = modifier) {
+        Text(stringResource(R.string.delete_my_account), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText)
+    }
+    if (asking) AlertDialog(onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.delete_your_account)) },
+        text = { Text(stringResource(R.string.your_name_and_photo_are_removed) +
+            stringResource(R.string.everything_on_this_phone_is_cleared),
+            style = plex(15.sp, line = 21.sp)) },
+        confirmButton = { TextButton(onClick = { asking = false; gvm.deleteAccount() }) {
+            Text(stringResource(R.string.delete), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
 }
 
 /** One set as "reps × kg" (or seconds) with small steppers; fits inside a card. */
 @Composable
 fun SetEditorRow(index: Int, s: SetSpec, exerciseId: String, step: Float, onChange: (SetSpec) -> Unit, onDelete: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("${index + 1}", Modifier.width(22.dp), style = plex(15.sp, FontWeight.SemiBold), color = Owner.RedText)
+        Text("${index + 1}", Modifier.width(22.dp), style = plex(15.sp, FontWeight.SemiBold), color = Jk.RedText)
         if (s.timed) {
-            MiniStepper(formatDuration(s.seconds.toLong()), "time", Modifier.weight(1f),
-                { onChange(s.copy(seconds = (s.seconds - 15).coerceAtLeast(10))) }, { onChange(s.copy(seconds = s.seconds + 15)) })
+            MiniStepper(formatDuration(s.seconds.toLong()), stringResource(R.string.time_2), Modifier.weight(1f),
+                { onChange(s.copy(seconds = (s.seconds - 15).coerceAtLeast(10))) }, { onChange(s.copy(seconds = (s.seconds + 15).coerceAtMost(MAX_SET_SECONDS))) })
         } else {
-            MiniStepper("${s.reps}", "reps", Modifier.weight(1f),
-                { onChange(s.copy(reps = (s.reps - 1).coerceAtLeast(1))) }, { onChange(s.copy(reps = (s.reps + 1).coerceAtMost(100))) })
-            MiniStepper(weightLabel(s.weightKg, exerciseId), "kg", Modifier.weight(1f),
-                { onChange(s.copy(weightKg = (s.weightKg - step).coerceAtLeast(0f))) }, { onChange(s.copy(weightKg = s.weightKg + step)) })
+            MiniStepper("${s.reps}", stringResource(R.string.reps_2), Modifier.weight(1f),
+                { onChange(s.copy(reps = (s.reps - 1).coerceAtLeast(1))) }, { onChange(s.copy(reps = (s.reps + 1).coerceAtMost(MAX_REPS))) })
+            MiniStepper(weightLabel(s.weightKg, exerciseId), stringResource(R.string.kg_2), Modifier.weight(1f),
+                { onChange(s.copy(weightKg = (s.weightKg - step).coerceAtLeast(0f))) }, { onChange(s.copy(weightKg = (s.weightKg + step).coerceAtMost(MAX_KG))) })
         }
         // IconButton keeps a 48dp target around its smaller icon.
         if (onDelete != null) IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Close, "Delete set ${index + 1}", Modifier.size(18.dp), tint = Owner.Muted)
+            Icon(Icons.Filled.Close, stringResource(R.string.delete_set_2, index + 1), Modifier.size(18.dp), tint = Jk.Muted)
         } else Spacer(Modifier.width(48.dp))
     }
 }
@@ -159,12 +185,12 @@ fun SetEditorRow(index: Int, s: SetSpec, exerciseId: String, step: Float, onChan
 @Composable
 private fun MiniStepper(value: String, unit: String, modifier: Modifier, minus: () -> Unit, plus: () -> Unit) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        StepButton(Icons.Filled.Remove, "Less $unit", minus)
+        StepButton(Icons.Filled.Remove, stringResource(R.string.less_2, unit), minus)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = plex(16.sp, FontWeight.SemiBold), color = Owner.Ink, maxLines = 1, softWrap = false)
-            Text(unit, style = plex(13.sp), color = Owner.Muted)
+            Text(value, style = plex(16.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1, softWrap = false)
+            Text(unit, style = plex(13.sp), color = Jk.Muted)
         }
-        StepButton(Icons.Filled.Add, "More $unit", plus)
+        StepButton(Icons.Filled.Add, stringResource(R.string.more_3, unit), plus)
     }
 }
 
@@ -181,10 +207,9 @@ private fun StepButton(icon: ImageVector, label: String, onClick: () -> Unit) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(30.dp).clip(CircleShape).background(Owner.Well), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(16.dp), tint = Owner.Ink)
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Jk.Well), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(16.dp), tint = Jk.Ink)
         }
     }
 }
 
-fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"

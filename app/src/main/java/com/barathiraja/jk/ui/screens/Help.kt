@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.screens
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import com.barathiraja.jk.ui.components.BackScreen
 import android.content.Intent
 import android.net.Uri
@@ -25,35 +30,34 @@ import com.barathiraja.jk.ui.components.SectionTitle
 import com.barathiraja.jk.ui.components.openUrl
 
 private val faq = listOf(
-    "How does JK pick today's workout?" to "It rotates through programs that match where you train (home or gym) and your goal, with a recovery session every 7th day for home users.",
-    "Why aren't my steps counting?" to "Tap Enable on the Health tab to allow activity access. JK reads your phone's built-in step sensor while the app is open and catches up on steps when you reopen it.",
-    "Do I need internet?" to "No for the main features. Built-in workouts, tracking, diet and meditation work offline. Browsing the full 870+ exercise library and Shorts loads photos online the first time, then caches them. Tutorial videos open on YouTube.",
-    "Where is my data stored?" to "Only on this phone. JK has no account and sends nothing to a server. Uninstalling the app deletes your data.",
-    "How are calories calculated?" to "Workout calories use MET values × your weight × time. Daily targets use the Mifflin–St Jeor equation. Treat them as estimates.",
-    "How do challenges work?" to "Each day unlocks a workout that gets slightly harder. Finish it in the player and the day is ticked off automatically. 💤 days are for recovery.",
-    "Can I make my own workouts?" to "Yes — Train → My workouts → New workout. Add any exercise from the library, choose reps or time, rounds and rest.",
+    Strings.get(R.string.how_does_jk_pick_today_s) to Strings.get(R.string.it_rotates_through_programs_that_match),
+    Strings.get(R.string.why_aren_t_my_steps_counting) to Strings.get(R.string.tap_enable_on_the_health_tab),
+    Strings.get(R.string.do_i_need_internet) to Strings.get(R.string.no_for_the_main_features_built),
+    Strings.get(R.string.where_is_my_data_stored) to Strings.get(R.string.only_on_this_phone_jk_has),
+    Strings.get(R.string.how_are_calories_calculated) to Strings.get(R.string.workout_calories_use_met_values_your),
+    Strings.get(R.string.how_do_challenges_work) to Strings.get(R.string.each_day_unlocks_a_workout_that),
+    Strings.get(R.string.can_i_make_my_own_workouts) to Strings.get(R.string.yes_train_my_workouts_new_workout),
 )
 
 private val guide = listOf(
-    "Today" to "Your daily plan: workout of the day, streak, steps, water and calorie burn, and quick actions.",
-    "Train" to "Programs for home and gym, 30-day challenges, the exercise library with photos and video tutorials, and your custom workouts.",
-    "Shorts" to "Swipe up through exercise demos. Double-tap to like, save the ones you want to try, or open a tutorial.",
-    "Health" to "Water, steps and walks, diet log and meal plans, fasting, meditation, breathing, calculators, timers and guides.",
-    "Progress" to "Weekly charts, weight trend, workout history and transformation photos. Your profile and settings live under the avatar.",
+    Strings.get(R.string.home_tab) to Strings.get(R.string.guide_home),
+    Strings.get(R.string.workouts_title) to Strings.get(R.string.guide_workouts),
+    Strings.get(R.string.food) to Strings.get(R.string.guide_food),
+    Strings.get(R.string.me) to Strings.get(R.string.guide_me),
 )
 
 @Composable
 fun HelpScreen(nav: NavHostController) {
     val context = LocalContext.current
-    BackScreen("Help & about", onBack = { nav.popBackStack() }) {
-        item { SectionTitle("User guide") }
+    BackScreen(stringResource(R.string.help_about), onBack = { nav.popBackStack() }) {
+        item { SectionTitle(stringResource(R.string.user_guide_2)) }
         items(guide) { (t, d) ->
             JkCard(Modifier.fillMaxWidth()) {
                 Text(t, style = MaterialTheme.typography.titleMedium)
                 Text(d, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item { SectionTitle("FAQ") }
+        item { SectionTitle(stringResource(R.string.faq)) }
         items(faq) { (q, a) ->
             var open by remember { mutableStateOf(false) }
             JkCard(Modifier.fillMaxWidth().clickable { open = !open }) {
@@ -64,28 +68,28 @@ fun HelpScreen(nav: NavHostController) {
         item {
             OutlinedButton(onClick = {
                 runCatching {
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "JK app feedback"))
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, Strings.get(R.string.jk_app_feedback)))
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Send feedback by email") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.send_feedback_by_email)) }
         }
-        item { SectionTitle("Credits & licences") }
+        item { SectionTitle(stringResource(R.string.credits_licences)) }
         item {
             JkCard(Modifier.fillMaxWidth()) {
-                Text("Exercise data & photos", style = MaterialTheme.typography.titleSmall)
-                Text("free-exercise-db by yuhonas — released into the public domain (Unlicense).",
+                Text(stringResource(R.string.exercise_data_photos), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.free_exercise_db_by_yuhonas_released),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("github.com/yuhonas/free-exercise-db", color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { context.openUrl("https://github.com/yuhonas/free-exercise-db") })
-                Text("Typeface", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                Text("IBM Plex Sans & Mono by IBM — SIL Open Font License 1.1.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Icons", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                Text("Material Symbols by Google — Apache License 2.0.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Sounds & animations", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                Text("Generated in-app by JK.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.typeface), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.ibm_plex_sans_mono_by_ibm), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.icons), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.material_symbols_by_google_apache_license), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.sounds_animations), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.generated_in_app_by_jk), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
-            Text("JK is for general fitness and wellbeing. It is not medical advice — consult a professional before starting a new programme if you have health conditions.",
+            Text(stringResource(R.string.jk_is_for_general_fitness_and),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp))
         }

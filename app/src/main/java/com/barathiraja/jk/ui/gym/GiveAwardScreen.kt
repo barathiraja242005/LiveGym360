@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -75,6 +80,16 @@ import com.barathiraja.jk.ui.GymViewModel
 import com.barathiraja.jk.ui.theme.HeroFill
 import java.time.YearMonth
 import kotlinx.coroutines.delay
+import com.barathiraja.jk.ui.components.CardBox
+import com.barathiraja.jk.ui.components.PageTitle
+import com.barathiraja.jk.ui.components.PersonAvatar
+import com.barathiraja.jk.ui.components.RedButton
+import com.barathiraja.jk.ui.components.SegmentTab
+import com.barathiraja.jk.ui.components.SegmentedTabs
+import com.barathiraja.jk.ui.components.StatusChip
+import com.barathiraja.jk.ui.theme.Jk
+import com.barathiraja.jk.ui.theme.Tone
+import com.barathiraja.jk.ui.theme.plex
 
 private const val PEOPLE_PREVIEW = 5
 
@@ -82,40 +97,40 @@ private const val PEOPLE_PREVIEW = 5
 private data class AwardOption(val emoji: String, val title: String, val award: Award? = null, val trainersOnly: Boolean = false, val custom: Boolean = false)
 
 private val awardOptions = Award.entries.map { AwardOption(it.emoji, it.label, it, it.trainer) } + listOf(
-    AwardOption("⭐", "Star of the Week"),
-    AwardOption("🔄", "Best Transformation"),
-    AwardOption("📅", "Best Attendance"),
-    AwardOption("✏️", "Your own award", custom = true),
+    AwardOption("⭐", Strings.get(R.string.star_of_the_week)),
+    AwardOption("🔄", Strings.get(R.string.best_transformation)),
+    AwardOption("📅", Strings.get(R.string.best_attendance)),
+    AwardOption("✏️", Strings.get(R.string.your_own_award), custom = true),
 )
 
 /** Reward ideas for the owner; [custom] lets them type their own, an empty [text] means no gift. */
-private data class RewardOption(val emoji: String, val text: String, val custom: Boolean = false)
+private data class RewardOption(val emoji: String, val text: String, val custom: Boolean = false, val none: Boolean = false)
 
 /** Gifts that make sense for a member: their membership, training and the gym. */
 private val memberRewards = listOf(
-    RewardOption("🗓️", "1 month free"),
-    RewardOption("🥤", "Free protein shake"),
-    RewardOption("🏋️", "Free PT session"),
-    RewardOption("👕", "Gym T-shirt"),
-    RewardOption("💸", "20% off next fees"),
-    RewardOption("📜", "Certificate"),
-    RewardOption("📣", "Social shout-out"),
-    RewardOption("✏️", "Your own reward", custom = true),
-    RewardOption("🙌", "No gift, just the title"),
+    RewardOption("🗓️", Strings.get(R.string.s_1_month_free)),
+    RewardOption("🥤", Strings.get(R.string.free_protein_shake)),
+    RewardOption("🏋️", Strings.get(R.string.free_pt_session)),
+    RewardOption("👕", Strings.get(R.string.gym_t_shirt)),
+    RewardOption("💸", Strings.get(R.string.s_20_off_next_fees)),
+    RewardOption("📜", Strings.get(R.string.certificate)),
+    RewardOption("📣", Strings.get(R.string.social_shout_out)),
+    RewardOption("✏️", Strings.get(R.string.your_own_reward), custom = true),
+    RewardOption("🙌", Strings.get(R.string.no_gift_just_the_title), none = true),
 )
 
 /** Gifts that make sense for a trainer: they work here, so pay, time off and growth rather than membership. */
 private val trainerRewards = listOf(
-    RewardOption("💰", "Cash bonus"),
-    RewardOption("🌴", "Extra day off"),
-    RewardOption("🎓", "Course or certification paid"),
-    RewardOption("🎁", "Gift voucher"),
-    RewardOption("🍽️", "Team dinner"),
-    RewardOption("👕", "Gym T-shirt"),
-    RewardOption("📜", "Certificate"),
-    RewardOption("📣", "Social shout-out"),
-    RewardOption("✏️", "Your own reward", custom = true),
-    RewardOption("🙌", "No gift, just the title"),
+    RewardOption("💰", Strings.get(R.string.cash_bonus)),
+    RewardOption("🌴", Strings.get(R.string.extra_day_off)),
+    RewardOption("🎓", Strings.get(R.string.course_or_certification_paid)),
+    RewardOption("🎁", Strings.get(R.string.gift_voucher)),
+    RewardOption("🍽️", Strings.get(R.string.team_dinner)),
+    RewardOption("👕", Strings.get(R.string.gym_t_shirt)),
+    RewardOption("📜", Strings.get(R.string.certificate)),
+    RewardOption("📣", Strings.get(R.string.social_shout_out)),
+    RewardOption("✏️", Strings.get(R.string.your_own_reward), custom = true),
+    RewardOption("🙌", Strings.get(R.string.no_gift_just_the_title), none = true),
 )
 
 /**
@@ -165,7 +180,7 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
     val forTrainer = person?.role == Role.TRAINER || (person == null && trainerTab)
     val rewardOptions = if (forTrainer) trainerRewards else memberRewards
     val reward = rewardOptions.getOrNull(rewardIndex)?.takeIf { rewardForTrainer == forTrainer }
-    val gift = when { reward == null -> null; reward.custom -> customReward.trim().ifBlank { null }; reward.text.startsWith("No gift") -> ""; else -> reward.text }
+    val gift = when { reward == null -> null; reward.custom -> customReward.trim().ifBlank { null }; reward.none -> ""; else -> reward.text }
     val giving = if (option != null && person != null && gift != null && title.isNotBlank()) Giving(option, title, person, gift) else null
 
     // Leaving a half-filled form asks first, so a stray Back doesn't lose the owner's choices.
@@ -173,20 +188,20 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
     var leaving by remember { mutableStateOf(false) }
     BackHandler(enabled = started && !busy) { leaving = true }
     if (leaving) AlertDialog(onDismissRequest = { leaving = false },
-        title = { Text("Leave without giving the award?") },
-        text = { Text("What you picked here will be lost.", style = plex(15.sp, line = 21.sp)) },
+        title = { Text(stringResource(R.string.leave_without_giving_the_award)) },
+        text = { Text(stringResource(R.string.what_you_picked_here_will_be), style = plex(15.sp, line = 21.sp)) },
         confirmButton = { TextButton(onClick = { leaving = false; nav.popBackStack() }) {
-            Text("Leave", style = plex(14.sp, FontWeight.SemiBold), color = Owner.RedText) } },
-        dismissButton = { TextButton(onClick = { leaving = false }) { Text("Stay", style = plex(14.sp, FontWeight.SemiBold), color = Owner.Ink) } })
+            Text(stringResource(R.string.leave), style = plex(14.sp, FontWeight.SemiBold), color = Jk.RedText) } },
+        dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.stay), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink) } })
 
-    PersonPage("Back", onBack = { if (started) leaving = true else nav.popBackStack() }) {
-        item { PageTitle("Give an award", "Pick the award, who gets it, and a gift. Everyone in the gym will see it.") }
+    PersonPage(stringResource(R.string.back), onBack = { if (started) leaving = true else nav.popBackStack() }) {
+        item { PageTitle(stringResource(R.string.give_an_award), stringResource(R.string.pick_the_award_who_gets_it)) }
 
         // Step 1: the award.
         if (option != null && editStep != 1) item {
-            StepSummary("Award", if (option.custom) "Your own award" else option.title) { editStep = 1 }
+            StepSummary(stringResource(R.string.award), if (option.custom) stringResource(R.string.your_own_award) else option.title) { editStep = 1 }
         } else {
-            item { StepTitle(1, "Choose the award", done = option != null) }
+            item { StepTitle(1, stringResource(R.string.choose_the_award), done = option != null) }
             item {
                 AwardChoices(optionIndex) { i ->
                     val o = awardOptions[i]
@@ -200,27 +215,27 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
             }
         }
         if (option?.custom == true) item {
-            FocusedField(customTitle, { customTitle = it.take(32) }, "Award name", "e.g. Early Bird", KeyboardCapitalization.Words)
+            FocusedField(customTitle, { customTitle = it.take(32) }, stringResource(R.string.award_name), stringResource(R.string.e_g_early_bird), KeyboardCapitalization.Words)
         }
 
         // Step 2: who gets it.
         if (option != null && person != null && editStep != 2) item {
-            StepSummary(if (person.role == Role.TRAINER) "Trainer" else "Member", person.name) { editStep = 2 }
+            StepSummary(if (person.role == Role.TRAINER) stringResource(R.string.trainer) else stringResource(R.string.member_2), person.name) { editStep = 2 }
         }
         if (option != null && (person == null || editStep == 2)) {
-            item { StepTitle(2, "Who gets it?", done = person != null) }
+            item { StepTitle(2, stringResource(R.string.who_gets_it), done = person != null) }
             item {
                 val active = people.filter { it.active }
                 SegmentedTabs(
                     listOf(
-                        SegmentTab("Members", active.count { it.role == Role.MEMBER }, enabled = membersAllowed),
-                        SegmentTab("Trainers", active.count { it.role == Role.TRAINER }, enabled = trainersAllowed),
+                        SegmentTab(stringResource(R.string.members), active.count { it.role == Role.MEMBER }, enabled = membersAllowed),
+                        SegmentTab(stringResource(R.string.trainers), active.count { it.role == Role.TRAINER }, enabled = trainersAllowed),
                     ),
                     if (trainerTab) 1 else 0, { trainerTabPicked = it == 1; showEveryone = false },
                 )
                 if (!membersAllowed || !trainersAllowed) Text(
-                    "${option.title} is only for ${if (trainersAllowed) "trainers" else "members"}.",
-                    style = plex(13.sp), color = Owner.Muted, modifier = Modifier.padding(start = 6.dp, top = 10.dp),
+                    stringResource(R.string.is_only_for, option.title, if (trainersAllowed) "trainers" else "members"),
+                    style = plex(13.sp), color = Jk.Muted, modifier = Modifier.padding(start = 6.dp, top = 10.dp),
                 )
             }
             item {
@@ -229,8 +244,8 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
                     chosenUid = chosenUid, suggested = suggested, showEveryone = showEveryone,
                     detail = { p ->
                         if (p.role == Role.TRAINER) trainerScores.firstOrNull { it.uid == p.uid }?.takeIf { it.members > 0 }
-                            ?.let { "Members finished ${Math.round(it.rate * 100)}% of workouts" } ?: "No members' workouts yet"
-                        else "${memberScores[p.uid]?.points ?: 0} points · trainer ${gvm.trainerOf(p)?.firstName ?: "–"}"
+                            ?.let { Strings.get(R.string.members_finished_of_workouts, Math.round(it.rate * 100)) } ?: Strings.get(R.string.no_members_workouts_yet)
+                        else Strings.get(R.string.points_trainer, memberScores[p.uid]?.points ?: 0, gvm.trainerOf(p)?.firstName ?: "–")
                     },
                     onShowEveryone = { showEveryone = !showEveryone },
                     onPick = { chosenUid = it.uid; editStep = 0 },
@@ -241,9 +256,9 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
         // Step 3: the gift.
         if (option != null && person != null) {
             if (reward != null && editStep != 3) item {
-                StepSummary("Gift", if (reward.custom) "Your own gift" else reward.text) { editStep = 3 }
+                StepSummary(stringResource(R.string.gift), if (reward.custom) stringResource(R.string.your_own_gift) else reward.text) { editStep = 3 }
             } else {
-                item { StepTitle(3, if (forTrainer) "Choose a trainer gift" else "Choose a member gift", done = gift != null) }
+                item { StepTitle(3, if (forTrainer) stringResource(R.string.choose_a_trainer_gift) else stringResource(R.string.choose_a_member_gift), done = gift != null) }
                 item {
                     TileGrid(rewardOptions.size) { i, m ->
                         val r = rewardOptions[i]
@@ -254,14 +269,15 @@ fun GiveAwardScreen(gvm: GymViewModel, nav: NavHostController) {
                 }
             }
             if (reward?.custom == true) item {
-                FocusedField(customReward, { customReward = it.take(60) }, "Your gift", "e.g. Free diet plan", KeyboardCapitalization.Sentences)
+                FocusedField(customReward, { customReward = it.take(60) }, stringResource(R.string.your_gift), stringResource(R.string.e_g_free_diet_plan), KeyboardCapitalization.Sentences)
             }
         }
 
         if (giving != null) item { AwardPreview(awardLook(giving.option.emoji, giving.option.title), giving.title, giving.person, giving.gift) }
         item {
-            RedButton(giving?.let { "Give award to ${it.person.firstName}" } ?: "Finish the three steps",
-                { giving?.let { g -> gvm.giveAward(g.title, g.option.emoji, g.person, g.gift) { nav.popBackStack() } } },
+            RedButton(giving?.let { stringResource(R.string.give_award_to, it.person.firstName) } ?: stringResource(R.string.finish_the_three_steps),
+                // The ✏️ only marks the "your own" tile; the award itself gets a trophy.
+                { giving?.let { g -> gvm.giveAward(g.title, if (g.option.custom) "🏆" else g.option.emoji, g.person, g.gift) { nav.popBackStack() } } },
                 Modifier.fillMaxWidth().padding(top = 4.dp), Icons.Outlined.EmojiEvents, enabled = giving != null && !busy)
         }
     }
@@ -286,11 +302,11 @@ private fun PersonChoices(
     detail: (Person) -> String, onShowEveryone: () -> Unit, onPick: (Person) -> Unit,
 ) {
     if (people.isEmpty()) {
-        Text(if (trainerTab) "No trainers yet. Share your gym code from the Me tab to add one." else "No members yet. Trainers add members with their own code.",
-            style = plex(14.sp, line = 19.sp), color = Owner.Muted, modifier = Modifier.padding(horizontal = 6.dp))
+        Text(if (trainerTab) stringResource(R.string.no_trainers_yet_share_your_gym_2) else stringResource(R.string.no_members_yet_trainers_add_members),
+            style = plex(14.sp, line = 19.sp), color = Jk.Muted, modifier = Modifier.padding(horizontal = 6.dp))
         return
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Owner.Card).padding(6.dp).selectableGroup(),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Jk.Card).padding(6.dp).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val shown = if (showEveryone) people else people.take(PEOPLE_PREVIEW).let { top ->
             if (chosenUid != null && top.none { it.uid == chosenUid }) top + people.filter { it.uid == chosenUid } else top
@@ -302,20 +318,20 @@ private fun PersonChoices(
                 .selectable(selected = selected, role = A11yRole.RadioButton) { onPick(p) }
                 .padding(horizontal = 10.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                OwnerAvatar(p.photoUrl, p.name, 44.dp)
+                PersonAvatar(p.photoUrl, p.name, 44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(p.name, style = plex(15.sp, FontWeight.SemiBold), color = Owner.Ink, maxLines = 1)
-                    if (p.uid == suggested) OwnerChip("Leading this month", Tone.TOP, Modifier.padding(top = 3.dp))
-                    else Text(detail(p), style = plex(13.sp), color = Owner.Muted)
+                    Text(p.name, style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1)
+                    if (p.uid == suggested) StatusChip(stringResource(R.string.leading_this_month), Tone.TOP, Modifier.padding(top = 3.dp))
+                    else Text(detail(p), style = plex(13.sp), color = Jk.Muted)
                 }
                 CheckDisc(selected)
             }
         }
         if (people.size > PEOPLE_PREVIEW) {
             TextButton(onClick = onShowEveryone, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(if (showEveryone) "Show fewer" else "Show all ${if (trainerTab) "trainers" else "members"} (${people.size})",
-                    style = plex(13.sp, FontWeight.SemiBold), color = Owner.Ink)
+                Text(if (showEveryone) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_2, if (trainerTab) "trainers" else "members", people.size),
+                    style = plex(13.sp, FontWeight.SemiBold), color = Jk.Ink)
             }
         }
     }
@@ -351,19 +367,19 @@ private fun FocusedField(value: String, onChange: (String) -> Unit, label: Strin
 /** A finished step folded to one line: a yellow tick, what was picked, and Change to open the step again. */
 @Composable
 private fun StepSummary(label: String, value: String, onChange: () -> Unit) {
-    OwnerCardBox(padding = 12.dp) {
+    CardBox(padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(Owner.Yellow), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(30.dp).clip(CircleShape).background(Jk.Yellow), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), tint = Color.Black)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(label, style = plex(12.sp), color = Owner.Muted)
-                Text(value, style = plex(15.sp, FontWeight.SemiBold), color = Owner.Ink, maxLines = 1,
+                Text(label, style = plex(12.sp), color = Jk.Muted)
+                Text(value, style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
             TextButton(onClick = onChange, Modifier.heightIn(min = 48.dp)) {
-                Text("Change", style = plex(14.sp, FontWeight.SemiBold), color = Owner.Ink)
+                Text(stringResource(R.string.change), style = plex(14.sp, FontWeight.SemiBold), color = Jk.Ink)
             }
         }
     }
@@ -374,9 +390,9 @@ private fun StepSummary(label: String, value: String, onChange: () -> Unit) {
 private fun StepTitle(n: Int, text: String, done: Boolean) {
     val cs = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, start = 4.dp)) {
-        Box(Modifier.size(30.dp).clip(CircleShape).background(if (done) Owner.Yellow else cs.onSurface),
+        Box(Modifier.size(30.dp).clip(CircleShape).background(if (done) Jk.Yellow else cs.onSurface),
             contentAlignment = Alignment.Center) {
-            if (done) Icon(Icons.Outlined.Check, "Done", Modifier.size(18.dp), tint = Color.Black)
+            if (done) Icon(Icons.Outlined.Check, stringResource(R.string.done), Modifier.size(18.dp), tint = Color.Black)
             else Text("$n", style = plex(14.sp, FontWeight.SemiBold), color = cs.surface)
         }
         Spacer(Modifier.width(12.dp))
@@ -401,7 +417,7 @@ private fun TileGrid(count: Int, tile: @Composable (index: Int, modifier: Modifi
 @Composable
 private fun CheckDisc(on: Boolean) {
     val cs = MaterialTheme.colorScheme
-    Box(Modifier.size(24.dp).clip(CircleShape).background(if (on) Owner.Yellow else Color.Transparent)
+    Box(Modifier.size(24.dp).clip(CircleShape).background(if (on) Jk.Yellow else Color.Transparent)
         .border(1.5.dp, if (on) Color.Black else cs.outline, CircleShape), contentAlignment = Alignment.Center) {
         if (on) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), tint = Color.Black)
     }
@@ -433,7 +449,7 @@ private fun RewardTile(icon: ImageVector, label: String, selected: Boolean, modi
         color = if (selected) HeroFill else cs.surfaceContainer,
         contentColor = if (selected) Color.White else cs.onSurface) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(CircleShape).background(if (selected) Owner.Yellow else cs.surfaceContainerHigh),
+            Box(Modifier.size(38.dp).clip(CircleShape).background(if (selected) Jk.Yellow else cs.surfaceContainerHigh),
                 contentAlignment = Alignment.Center) {
                 Icon(icon, null, Modifier.size(19.dp), tint = if (selected) Color.Black else cs.onSurface)
             }
@@ -446,18 +462,18 @@ private fun RewardTile(icon: ImageVector, label: String, selected: Boolean, modi
 /** What everyone will see: the medal, who it is for, the award and the gift, on a mustard card. */
 @Composable
 private fun AwardPreview(look: AwardLook, title: String, person: Person, reward: String) {
-    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Owner.Yellow).padding(22.dp),
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Jk.Yellow).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Preview", style = plex(13.sp, FontWeight.SemiBold), color = Owner.Black)
+        Text(stringResource(R.string.preview), style = plex(13.sp, FontWeight.SemiBold), color = Jk.Black)
         Spacer(Modifier.height(12.dp))
         AwardBadge(look, 72.dp)
         Spacer(Modifier.height(14.dp))
         Text(title, style = plex(18.sp, FontWeight.SemiBold), color = Color.Black, textAlign = TextAlign.Center)
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OwnerAvatar(person.photoUrl, person.name, 26.dp)
+            PersonAvatar(person.photoUrl, person.name, 26.dp)
             Spacer(Modifier.width(8.dp))
             Text(person.name, style = plex(15.sp, FontWeight.SemiBold), color = Color.Black)
         }
-        if (reward.isNotBlank()) OwnerChip("Gift · $reward", Tone.GOOD, Modifier.padding(top = 12.dp))
+        if (reward.isNotBlank()) StatusChip(stringResource(R.string.gift_2, reward), Tone.GOOD, Modifier.padding(top = 12.dp), lines = 3)
     }
 }

@@ -1,6 +1,12 @@
 package com.barathiraja.jk.ui.gym
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +36,19 @@ import com.barathiraja.jk.ui.GymViewModel
 import com.barathiraja.jk.ui.Routes
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import com.barathiraja.jk.ui.components.RoundBack
+import com.barathiraja.jk.ui.components.CardBox
+import com.barathiraja.jk.ui.components.Heading
+import com.barathiraja.jk.ui.components.JkPage
+import com.barathiraja.jk.ui.components.PageTitle
+import com.barathiraja.jk.ui.components.PersonAvatar
+import com.barathiraja.jk.ui.components.SegmentTab
+import com.barathiraja.jk.ui.components.SegmentedTabs
+import com.barathiraja.jk.ui.components.StatusChip
+import com.barathiraja.jk.ui.theme.Jk
+import com.barathiraja.jk.ui.theme.Tone
+import com.barathiraja.jk.ui.theme.plex
+import androidx.compose.ui.res.pluralStringResource
 
 private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy")
 fun monthLabel(key: String): String = runCatching { YearMonth.parse(key).format(monthFmt) }.getOrDefault(key)
@@ -48,78 +67,91 @@ fun RanksScreen(gvm: GymViewModel, nav: NavHostController) {
 
     val people by gvm.people.collectAsStateWithLifecycle()
     val digest by gvm.ownerDigest.collectAsStateWithLifecycle()
-    val idle = digest?.idle.orEmpty().associateBy { it.member.uid }
+    // A trainer's phone only loads their own members' workouts, so "away" is only known (and shown) for those.
+    val idle = digest?.idle.orEmpty().filter { it.member.trainerUid == me?.uid }.associateBy { it.member.uid }
 
-    OwnerPage {
-        item { PageTitle("Ranks", "Who's on top in ${month.format(monthFmt)}. Points come from finishing workouts.") }
+    JkPage {
+        // Trainers have Ranks as a tab; members open it from Today or Gym, so they get a way back.
+        if (!canOpen) item { Box(Modifier.padding(top = 4.dp)) { RoundBack { nav.popBackStack() } } }
+        item { PageTitle(stringResource(R.string.ranks), stringResource(R.string.who_s_on_top_in_points, month.format(monthFmt))) }
         item {
-            SegmentedTabs(listOf(SegmentTab("Members"), SegmentTab("Trainers"), SegmentTab("Awards")), tab, onSelect = { gvm.showRanksTab(it) })
+            SegmentedTabs(listOf(SegmentTab(stringResource(R.string.members)), SegmentTab(stringResource(R.string.trainers)), SegmentTab(stringResource(R.string.awards))), tab, onSelect = { gvm.showRanksTab(it) })
         }
         when (tab) {
             0 -> {
                 item {
-                    Text("Finish a workout +${Scoring.COMPLETED}, on the day +${Scoring.ON_TIME}, each set +${Scoring.SET_POINT}, " +
-                        "checked by your coach +${Scoring.VERIFIED}, full week +${Scoring.PERFECT_WEEK}.",
-                        style = plex(13.sp, line = 18.sp), color = Owner.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.finish_a_workout_on_the_day, Scoring.COMPLETED, Scoring.ON_TIME, Scoring.SET_POINT) +
+                        stringResource(R.string.checked_by_your_coach_full_week, Scoring.VERIFIED, Scoring.PERFECT_WEEK),
+                        style = plex(13.sp, line = 18.sp), color = Jk.Muted, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 val entries = members.mapIndexedNotNull { i, s ->
                     val p = people.firstOrNull { it.uid == s.uid } ?: return@mapIndexedNotNull null
+                    // Members see each other's points and workouts, never the staff's judgement words ("Away", "Falling behind").
+                    if (!canOpen) return@mapIndexedNotNull RankEntry(
+                        key = "m" + p.uid, person = p, ranked = s.points > 0,
+                        status = (if (i == 0 && s.points > 0) Strings.get(R.string.top_member) to Tone.TOP else "" to Tone.NONE),
+                        pct = null, detail = Strings.get(R.string.done_this_month, Strings.plural(R.plurals.workouts, s.completed)), onClick = null,
+                        value = Strings.get(R.string.pts, s.points), isMe = p.uid == me?.uid,
+                    )
                     memberEntry(p, s, top = i == 0 && s.points > 0, idle[p.uid], gvm.trainerOf(p) != null, extra = null,
-                        value = "${s.points} pts", isMe = p.uid == me?.uid,
-                        onClick = { nav.navigate(Routes.gymMember(p.uid)) }.takeIf { canOpen })
+                        value = Strings.get(R.string.pts, s.points), isMe = p.uid == me?.uid,
+                        onClick = { nav.navigate(Routes.gymMember(p.uid)) }.takeIf { canOpen && p.trainerUid == me?.uid })
                 }
-                if (entries.isEmpty()) item { OwnerCardBox { Text("No members yet.", style = plex(15.sp), color = Owner.Muted) } }
+                if (entries.isEmpty()) item { CardBox { Text(stringResource(R.string.no_members_yet), style = plex(15.sp), color = Jk.Muted) } }
                 leaderboard(entries, "rank-members")
             }
             1 -> {
                 item {
-                    Text("Trainers are ranked by how many of their members' workouts get done, not by how many they give.",
-                        style = plex(13.sp, line = 18.sp), color = Owner.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.trainers_are_ranked_by_how_many),
+                        style = plex(13.sp, line = 18.sp), color = Jk.Muted, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 val entries = trainers.mapIndexedNotNull { i, t ->
                     val p = people.firstOrNull { it.uid == t.uid } ?: return@mapIndexedNotNull null
                     RankEntry(
                         key = "t" + t.uid, person = p, ranked = t.score > 0,
-                        status = (if (i == 0 && t.score > 0) "Top trainer" to Tone.TOP else "${Math.round(t.rate * 100)}% done" to Tone.NONE),
-                        pct = Math.round(t.rate * 100), detail = plural(t.members, "member"),
-                        onClick = { nav.navigate(Routes.gymTrainer(t.uid)) }.takeIf { canOpen },
+                        status = (if (i == 0 && t.score > 0) Strings.get(R.string.top_trainer) to Tone.TOP else "${Math.round(t.rate * 100)}% done" to Tone.NONE),
+                        pct = Math.round(t.rate * 100), detail = Strings.plural(R.plurals.members, t.members),
+                        onClick = { nav.navigate(Routes.gymTrainer(t.uid)) }.takeIf { canOpen && t.uid == me?.uid },
                         isMe = t.uid == me?.uid,
                     )
                 }
-                if (entries.isEmpty()) item { OwnerCardBox { Text("No trainers yet.", style = plex(15.sp), color = Owner.Muted) } }
+                if (entries.isEmpty()) item { CardBox { Text(stringResource(R.string.no_trainers_yet), style = plex(15.sp), color = Jk.Muted) } }
                 leaderboard(entries, "rank-trainers")
             }
             else -> {
                 if (given.isNotEmpty()) {
-                    item { OwnerHeading("From the owner") }
-                    items(given, key = { "g" + it.id }) { a -> GivenAwardRow(a, gvm.person(a.uid)) }
-                    if (awards.isNotEmpty()) item { OwnerHeading("Monthly awards") }
+                    item { Heading(stringResource(R.string.from_the_owner)) }
+                    items(given, key = { "g" + it.id }) { a -> GivenAwardRow(a, gvm.person(a.uid), share = gvm.takeIf { a.uid == me?.uid }) }
+                    if (awards.isNotEmpty()) item { Heading(stringResource(R.string.monthly_awards)) }
                 }
                 if (awards.isEmpty() && given.isEmpty()) item {
-                    OwnerCardBox {
+                    CardBox {
                         Column {
-                            Text("The first awards are announced on the 1st of next month.", style = plex(16.sp, FontWeight.SemiBold, line = 22.sp), color = Owner.Ink)
-                            Text("Best Member, Best Trainer, Most Consistent, Most Improved and Iron Lifter.", Modifier.padding(top = 4.dp),
-                                style = plex(15.sp, line = 21.sp), color = Owner.Muted)
+                            Text(stringResource(R.string.the_first_awards_are_announced_on), style = plex(16.sp, FontWeight.SemiBold, line = 22.sp), color = Jk.Ink)
+                            Text(stringResource(R.string.best_member_best_trainer_most_consistent), Modifier.padding(top = 4.dp),
+                                style = plex(15.sp, line = 21.sp), color = Jk.Muted)
                         }
                     }
                 }
-                awards.sortedByDescending { it.month }.forEach { m -> item(key = m.month) { AwardsCard(m, gvm) } }
+                awards.sortedByDescending { it.month }.forEach { m -> item(key = m.month) { AwardsCard(m, gvm, me?.uid) } }
             }
         }
     }
 }
 
-/** One month's automatic awards: a black header with the month, then each winner with their medal. */
+/**
+ * One month's automatic awards: a black header with the month, then each winner with their medal. An award won by
+ * [myUid] (the viewer) gets "Share to Instagram story".
+ */
 @Composable
-fun AwardsCard(m: MonthAwards, gvm: GymViewModel) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Owner.Card)) {
-        Row(Modifier.fillMaxWidth().background(Owner.Hero).padding(horizontal = 18.dp, vertical = 14.dp),
+fun AwardsCard(m: MonthAwards, gvm: GymViewModel, myUid: String? = null) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Jk.Card)) {
+        Row(Modifier.fillMaxWidth().background(Jk.Hero).padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(monthLabel(m.month), style = plex(15.sp, FontWeight.SemiBold), color = Color.White)
             }
-            OwnerChip(plural(m.winners.size, "winner"), Tone.TOP)
+            StatusChip(pluralStringResource(R.plurals.winners, m.winners.size, m.winners.size), Tone.TOP)
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Award.entries.forEach { a ->
@@ -128,10 +160,13 @@ fun AwardsCard(m: MonthAwards, gvm: GymViewModel) {
                     AwardBadge(a.look(), 46.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(a.label, style = plex(13.sp), color = Owner.Muted)
-                        Text(p.name, style = plex(15.sp, FontWeight.SemiBold), color = Owner.Ink, maxLines = 1)
+                        Text(a.label, style = plex(13.sp), color = Jk.Muted)
+                        Text(p.name, style = plex(15.sp, FontWeight.SemiBold), color = Jk.Ink, maxLines = 1)
                     }
-                    OwnerAvatar(p.photoUrl, p.name, 38.dp)
+                    PersonAvatar(p.photoUrl, p.name, 38.dp)
+                }
+                if (p.uid == myUid) ShareStoryButton(gvm, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    gvm.awardStory(a.label, a.emoji, p.uid, "", m.month)
                 }
             }
         }

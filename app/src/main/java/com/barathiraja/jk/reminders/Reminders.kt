@@ -26,14 +26,10 @@ object Reminders {
     private const val WATER = "water"
     private const val WORKOUT_CODE = 1
     private const val WATER_CODE = 2
-    private val WATER_EVERY_MS = AlarmManager.INTERVAL_HOUR * 2
-    /** Water reminders stay quiet outside these hours. */
-    private const val WATER_FROM_HOUR = 8
-    private const val WATER_UNTIL_HOUR = 22
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_DEFAULT)
-            .apply { description = "Workout and hydration reminders" }
+            .apply { description = "Workout reminders" }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -44,15 +40,14 @@ object Reminders {
      */
     fun apply(context: Context, settings: Settings) {
         if (settings.workoutReminder) armWorkout(context, settings) else cancel(context, WORKOUT, WORKOUT_CODE)
-        if (!settings.waterReminder) cancel(context, WATER, WATER_CODE)
-        else if (existing(context, WATER, WATER_CODE) == null) armWater(context)
+        // Water tracking was removed; clear any water alarm left from an older version.
+        cancel(context, WATER, WATER_CODE)
     }
 
     /** Arms the next alarm of [kind] after one fires, if it is still switched on. */
     internal fun rearm(context: Context, kind: String?, settings: Settings) {
         when (kind) {
             WORKOUT -> if (settings.workoutReminder) armWorkout(context, settings)
-            WATER -> if (settings.waterReminder) armWater(context)
         }
     }
 
@@ -66,11 +61,6 @@ object Reminders {
         }
         context.getSystemService(AlarmManager::class.java)
             .set(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pending(context, WORKOUT, WORKOUT_CODE))
-    }
-
-    private fun armWater(context: Context) {
-        context.getSystemService(AlarmManager::class.java)
-            .set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + WATER_EVERY_MS, pending(context, WATER, WATER_CODE))
     }
 
     private fun cancel(context: Context, kind: String, code: Int) {
@@ -92,14 +82,8 @@ object Reminders {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        if (kind == WATER) {
-            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            if (hour < WATER_FROM_HOUR || hour >= WATER_UNTIL_HOUR) return // don't nag at night
-        }
-        val (title, text) = when (kind) {
-            WATER -> "Hydration check" to "Time for a glass of water. Tap to log it."
-            else -> "Time to train" to "Your JK workout for today is ready. Let's go!"
-        }
+        if (kind == WATER) return // a water alarm still pending from an older version
+        val (title, text) = "Time to train" to "Your JK workout for today is ready. Let's go!"
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -111,7 +95,7 @@ object Reminders {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(if (kind == WATER) WATER_CODE else WORKOUT_CODE, n)
+        NotificationManagerCompat.from(context).notify(WORKOUT_CODE, n)
     }
 }
 

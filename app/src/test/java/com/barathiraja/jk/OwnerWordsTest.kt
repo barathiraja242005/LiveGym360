@@ -5,25 +5,27 @@ import com.barathiraja.jk.gym.Person
 import com.barathiraja.jk.gym.PersonStatus
 import com.barathiraja.jk.gym.Role
 import com.barathiraja.jk.gym.Scoring
-import com.barathiraja.jk.ui.GymViewModel
-import com.barathiraja.jk.ui.gym.Tone
+import com.barathiraja.jk.ui.theme.Tone
 import com.barathiraja.jk.ui.gym.memberStatus
-import com.barathiraja.jk.ui.gym.plural
 import com.barathiraja.jk.ui.gym.trainerStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.barathiraja.jk.ui.Strings
+import com.barathiraja.jk.gym.tidyName
 
 /** The words the owner reads: names, plurals and the status chips on people. */
 class OwnerWordsTest {
+    init { TestStrings.install() }
+
     private fun person(name: String, role: Role = Role.MEMBER) = Person("u", name, null, role, PersonStatus.ACTIVE)
     private fun score(due: Int, completed: Int, points: Int = completed * 10) = Scoring.MemberScore("u", points, due, completed, 0, 0.0)
     private fun trainer(rate: Float, due: Int) = OwnerStats.TrainerRow(person("T", Role.TRAINER), members = 3, rate = rate, due = due, idle = 0)
 
     @Test fun tidyNameCleansGoogleNames() {
-        assertEquals("S. Janarthanan", GymViewModel.tidyName("_S. Janarthanan_"))
-        assertEquals("Koundar Barathiraja", GymViewModel.tidyName("KOUNDAR BARATHIRAJA"))
-        assertEquals("Barathiraja K", GymViewModel.tidyName("Barathiraja K 2023-2027"))
-        assertEquals("Ravi Kumar", GymViewModel.tidyName("  Ravi   Kumar "))
+        assertEquals("S. Janarthanan", tidyName("_S. Janarthanan_"))
+        assertEquals("Koundar Barathiraja", tidyName("KOUNDAR BARATHIRAJA"))
+        assertEquals("Barathiraja K", tidyName("Barathiraja K 2023-2027"))
+        assertEquals("Ravi Kumar", tidyName("  Ravi   Kumar "))
     }
 
     @Test fun firstNameSkipsInitials() {
@@ -33,9 +35,9 @@ class OwnerWordsTest {
     }
 
     @Test fun pluralUsesTheRightWord() {
-        assertEquals("1 member", plural(1, "member"))
-        assertEquals("0 members", plural(0, "member"))
-        assertEquals("3 members", plural(3, "member"))
+        assertEquals("1 member", Strings.plural(R.plurals.members, 1))
+        assertEquals("0 members", Strings.plural(R.plurals.members, 0))
+        assertEquals("3 members", Strings.plural(R.plurals.members, 3))
     }
 
     @Test fun memberStatusPicksOneClearWord() {

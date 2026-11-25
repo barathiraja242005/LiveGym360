@@ -4,8 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Steps for the whole day from Health Connect, when the person allows it. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
 
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
@@ -31,6 +32,28 @@
             </intent-filter>
         </activity>
 
+        <!-- Why JK reads steps: Health Connect shows this from its permission screen (Android 13 and older). -->
+        <activity
+            android:name=".steps.StepsPrivacyActivity"
+            android:exported="true"
+            android:label="Steps in Prime ParadoX">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- The same screen from Android 14's own Health Connect settings. -->
+        <activity-alias
+            android:name=".steps.StepsPermissionUsage"
+            android:exported="true"
+            android:targetActivity=".steps.StepsPrivacyActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />
@@ -42,10 +65,25 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Hands award story images to Instagram (or another app) without opening up any other files. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
     </application>
 
     <!-- Lets tutorial links resolve to YouTube / a browser under Android 11+ package visibility. -->
     <queries>
+        <!-- Instagram, to post award stories. -->
+        <package android:name="com.instagram.android" />
+        <!-- Health Connect as an app (Android 13 and older). -->
+        <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />

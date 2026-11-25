@@ -1,5 +1,8 @@
 package com.barathiraja.jk.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +120,7 @@ fun RoundBack(onBack: () -> Unit) {
         modifier = Modifier.padding(start = 8.dp, end = 4.dp).size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(22.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -137,12 +140,12 @@ fun formatDuration(totalSec: Long): String {
 fun Avatar(uri: String?, name: String, size: Dp, onClick: (() -> Unit)? = null) {
     val tap = if (onClick != null) {
         Modifier.minimumInteractiveComponentSize().clip(CircleShape)
-            .clickable(onClickLabel = "Open profile", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.open_profile), role = Role.Button, onClick = onClick)
     } else Modifier
     Box(tap, contentAlignment = Alignment.Center) {
         Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             if (uri != null) {
-                AsyncImage(uri, "Profile photo", Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                AsyncImage(uri, stringResource(R.string.profile_photo), Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             } else {
                 Text(name.take(1).uppercase().ifBlank { "J" }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = if (size > 60.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium)

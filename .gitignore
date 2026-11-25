@@ -6,3 +6,16 @@ local.properties
 .DS_Store
 .kotlin/
 app/google-services.json
+
+# Signing keys and secrets never go in git.
+*.jks
+*.keystore
+*.p12
+.env
+keystore.properties
+
+# Firebase emulator leftovers
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/

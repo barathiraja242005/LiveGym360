@@ -1,5 +1,10 @@
 package com.barathiraja.jk.ui.screens
 
+import com.barathiraja.jk.ui.Strings
+
+import androidx.compose.ui.res.stringResource
+import com.barathiraja.jk.R
+
 import com.barathiraja.jk.ui.components.BackScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,20 +66,20 @@ fun OnboardingScreen(initial: Profile = Profile(), onDone: (Profile) -> Unit) {
             fontSize = 56.sp,
             style = MaterialTheme.typography.displaySmall,
         )
-        Text("Train smarter. Live stronger.", style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.train_smarter_live_stronger), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(20.dp))
-        Text("Tell us about you so JK can personalise your plan, calorie target and hydration goal.",
+        Text(stringResource(R.string.tell_us_about_you_so_jk),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        ProfileForm(initial = initial, cta = "Start training", onSubmit = onDone)
+        ProfileForm(initial = initial, cta = stringResource(R.string.start_training), onSubmit = onDone)
     }
 }
 
 @Composable
 fun EditProfileScreen(profile: Profile, onSave: (Profile) -> Unit, onBack: () -> Unit) {
-    BackScreen("Edit profile", onBack) {
-        item { ProfileForm(initial = profile, cta = "Save", onSubmit = onSave) }
+    BackScreen(stringResource(R.string.edit_profile), onBack) {
+        item { ProfileForm(initial = profile, cta = stringResource(R.string.save), onSubmit = onSave) }
     }
 }
 
@@ -96,24 +101,22 @@ fun ProfileForm(initial: Profile, cta: String, onSubmit: (Profile) -> Unit) {
     val valid = name.isNotBlank() && ageN in 10..100 && (heightN ?: 0f) in 100f..250f && (weightN ?: 0f) in 25f..300f
 
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        OutlinedTextField(name, { name = it.take(30) }, label = { Text("Your name") }, singleLine = true,
+        OutlinedTextField(name, { name = it.take(30) }, label = { Text(stringResource(R.string.your_name)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth())
 
-        SectionTitle("Sex")
-        Choice(Sex.entries, sex, { if (it == Sex.MALE) "Male" else "Female" }) { sex = it }
+        SectionTitle(stringResource(R.string.sex))
+        Choice(Sex.entries, sex, { if (it == Sex.MALE) Strings.get(R.string.male) else Strings.get(R.string.female) }) { sex = it }
 
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(age, { age = it }, "Age", Modifier.weight(1f))
-            NumberField(height, { height = it }, "Height (cm)", Modifier.weight(1f))
-            NumberField(weight, { weight = it }, "Weight (kg)", Modifier.weight(1f))
+            NumberField(age, { age = it }, stringResource(R.string.age), Modifier.weight(1f))
+            NumberField(height, { height = it }, stringResource(R.string.height_cm_2), Modifier.weight(1f))
+            NumberField(weight, { weight = it }, stringResource(R.string.weight_kg_2), Modifier.weight(1f))
         }
 
-        SectionTitle("Goal")
+        SectionTitle(stringResource(R.string.goal))
         Choice(Goal.entries, goal, { it.label }) { goal = it }
-        SectionTitle("Where do you train?")
-        Choice(Place.entries, place, { it.label }) { place = it }
-        SectionTitle("Daily activity")
+        SectionTitle(stringResource(R.string.daily_activity))
         Choice(Activity.entries, activity, { it.label }) { activity = it }
 
         Spacer(Modifier.height(20.dp))
@@ -126,7 +129,7 @@ fun ProfileForm(initial: Profile, cta: String, onSubmit: (Profile) -> Unit) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(cta) }
         if (!valid) {
-            Text("Enter your name, age 10–100, height 100–250 cm and weight 25–300 kg.",
+            Text(stringResource(R.string.enter_your_name_age_10_100),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp))
         }

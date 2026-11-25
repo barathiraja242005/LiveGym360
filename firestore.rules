@@ -25,16 +25,90 @@ service cloud.firestore {
       return (m < 10 && month < y + '-0' + string(m)) || (m >= 10 && month < y + '-' + string(m));
     }
 
-    // A valid way into a gym: trainers ask and wait for the owner; members need their trainer's code, and the
-    // trainer must be approved. Codes can't be listed, so knowing one is the proof of being invited.
+    // Today's day number in UTC; phones use local days, so checks against it leave a day of slack either way.
+    function utcDay() { return math.floor(request.time.toMillis() / 86400000); }
+
+    // Name and photo anyone in the gym will see: a short name, and only a Google profile photo (no outside links,
+    // which every phone in the gym would load).
+    function validProfile(d) {
+      return d.name is string && d.name.size() <= 60 &&
+        (d.get('photoUrl', null) == null ||
+          (d.photoUrl is string && d.photoUrl.size() <= 500 && d.photoUrl.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')));
+    }
+
+    function codeOk(code, type, gymId) {
+      return code is string && get(codePath(code)).data.type == type && get(codePath(code)).data.gymId == gymId &&
+        get(codePath(code)).data.get('active', true) == true;
+    }
+
+    // A valid way into a gym. Trainers need the gym code and then wait for the owner; they can't name a trainer
+    // (which would let that trainer approve them). Members need an active trainer code from an approved trainer.
+    // Codes can't be listed, so knowing one is the proof of being invited.
     function validJoin(gymId, d) {
-      return (d.role == 'trainer' && d.status == 'pending') ||
-        (d.role == 'member' && d.status == 'active' && d.joinCode is string &&
-           get(codePath(d.joinCode)).data.type == 'trainer' &&
-           get(codePath(d.joinCode)).data.gymId == gymId &&
+      return validProfile(d) && d.get('leftSelf', false) == false && (
+        (d.role == 'trainer' && d.status == 'pending' && d.get('trainerUid', null) == null &&
+           codeOk(d.get('joinCode', null), 'gym', gymId)) ||
+        (d.role == 'member' && d.status == 'active' && codeOk(d.get('joinCode', null), 'trainer', gymId) &&
            get(codePath(d.joinCode)).data.trainerUid == d.trainerUid &&
            get(personPath(gymId, d.trainerUid)).data.role == 'trainer' &&
-           get(personPath(gymId, d.trainerUid)).data.status == 'active');
+           get(personPath(gymId, d.trainerUid)).data.status == 'active'));
+    }
+
+    // ---------- workout contents ----------
+    // An exercise's sets are saved as one code, "reps:kg:seconds:done" joined by "|" (e.g. "10:20.0:0:1|12:22.5:0:0"),
+    // so one pattern match checks every set: 0–100 reps, 0–500 kg, 0–3600 seconds, at most 10 sets. Rules can't loop
+    // and may only evaluate so many expressions per write, so checking set by set wouldn't fit a full workout.
+    // The app has the same limits (MAX_EXERCISES, MAX_SETS, MAX_REPS, MAX_KG, MAX_SET_SECONDS in GymModels.kt).
+
+    // Up to 10 sets: 0–100 reps, 0–500 kg, 0–3600 seconds, and done (always 0 in a new workout). Written out in
+    // full, since building the pattern on every check would cost too many of the rules' expressions.
+    function newSets(sets) {
+      return sets is string && sets.matches('(100|[1-9]?[0-9]):(500([.]0+)?|[1-4][0-9][0-9]([.][0-9]+)?|[1-9]?[0-9]([.][0-9]+)?):(3600|3[0-5][0-9][0-9]|[12][0-9][0-9][0-9]|[1-9]?[0-9]?[0-9]):0([|](100|[1-9]?[0-9]):(500([.]0+)?|[1-4][0-9][0-9]([.][0-9]+)?|[1-9]?[0-9]([.][0-9]+)?):(3600|3[0-5][0-9][0-9]|[12][0-9][0-9][0-9]|[1-9]?[0-9]?[0-9]):0){0,9}');
+    }
+    function loggedSets(sets) {
+      return sets is string && sets.matches('(100|[1-9]?[0-9]):(500([.]0+)?|[1-4][0-9][0-9]([.][0-9]+)?|[1-9]?[0-9]([.][0-9]+)?):(3600|3[0-5][0-9][0-9]|[12][0-9][0-9][0-9]|[1-9]?[0-9]?[0-9]):[01]([|](100|[1-9]?[0-9]):(500([.]0+)?|[1-4][0-9][0-9]([.][0-9]+)?|[1-9]?[0-9]([.][0-9]+)?):(3600|3[0-5][0-9][0-9]|[12][0-9][0-9][0-9]|[1-9]?[0-9]?[0-9]):[01]){0,9}');
+    }
+    // How many sets an exercise had (workouts saved before the code format hold a list).
+    function setCount(sets) { return sets is list ? sets.size() : sets.split('[|]').size(); }
+
+    // A trainer's new exercise: valid sets, none ticked yet.
+    function newExercise(e) { return e.exerciseId is string && newSets(e.sets); }
+
+    // What a member logged for one exercise: the same exercise and number of sets as given, every set believable.
+    function loggedExercise(e, was) {
+      return e.exerciseId == was.exerciseId && loggedSets(e.sets) && e.sets.split('[|]').size() == setCount(was.sets);
+    }
+
+    function newExercises(n) {
+      return n is list && n.size() >= 1 && n.size() <= 12 &&
+        (n.size() < 1 || newExercise(n[0])) &&
+        (n.size() < 2 || newExercise(n[1])) &&
+        (n.size() < 3 || newExercise(n[2])) &&
+        (n.size() < 4 || newExercise(n[3])) &&
+        (n.size() < 5 || newExercise(n[4])) &&
+        (n.size() < 6 || newExercise(n[5])) &&
+        (n.size() < 7 || newExercise(n[6])) &&
+        (n.size() < 8 || newExercise(n[7])) &&
+        (n.size() < 9 || newExercise(n[8])) &&
+        (n.size() < 10 || newExercise(n[9])) &&
+        (n.size() < 11 || newExercise(n[10])) &&
+        (n.size() < 12 || newExercise(n[11]));
+    }
+
+    function loggedExercises(n, o) {
+      return n is list && n.size() == o.size() && n.size() <= 12 &&
+        (n.size() < 1 || loggedExercise(n[0], o[0])) &&
+        (n.size() < 2 || loggedExercise(n[1], o[1])) &&
+        (n.size() < 3 || loggedExercise(n[2], o[2])) &&
+        (n.size() < 4 || loggedExercise(n[3], o[3])) &&
+        (n.size() < 5 || loggedExercise(n[4], o[4])) &&
+        (n.size() < 6 || loggedExercise(n[5], o[5])) &&
+        (n.size() < 7 || loggedExercise(n[6], o[6])) &&
+        (n.size() < 8 || loggedExercise(n[7], o[7])) &&
+        (n.size() < 9 || loggedExercise(n[8], o[8])) &&
+        (n.size() < 10 || loggedExercise(n[9], o[9])) &&
+        (n.size() < 11 || loggedExercise(n[10], o[10])) &&
+        (n.size() < 12 || loggedExercise(n[11], o[11]));
     }
 
     // Which gym this account belongs to, plus its private settings backup.
@@ -52,7 +126,10 @@ service cloud.firestore {
         (request.resource.data.type == 'trainer' && request.resource.data.trainerUid == me() &&
            getAfter(personPath(request.resource.data.gymId, me())).data.role == 'trainer')
       );
-      allow update, delete: if false;
+      // A trainer can retire their own code (after making a new one), so an old code stops letting people in.
+      allow update: if signedIn() && resource.data.get('trainerUid', null) == me() && onlyChanged(['active']) &&
+        request.resource.data.active == false;
+      allow delete: if false;
     }
 
     match /gyms/{gymId} {
@@ -60,48 +137,78 @@ service cloud.firestore {
       allow get: if signedIn() && exists(personPath(gymId, me()));
       allow list: if false;
       allow create: if signedIn() && request.resource.data.ownerUid == me();
-      allow update: if isOwner(gymId) && onlyChanged(['name']);
+      // The owner can rename the gym and set its logo: a small base64 JPEG (the app sends about 20 KB).
+      allow update: if isOwner(gymId) && onlyChanged(['name', 'logo']) &&
+        (request.resource.data.get('logo', null) == null ||
+          (request.resource.data.logo is string && request.resource.data.logo.size() <= 200000));
       allow delete: if false;
 
       match /people/{uid} {
         allow read: if activeIn(gymId) || me() == uid || isOwner(gymId);
         allow create: if signedIn() && me() == uid && (
-          (request.resource.data.role == 'owner' && request.resource.data.status == 'active' &&
+          (request.resource.data.role == 'owner' && request.resource.data.status == 'active' && validProfile(request.resource.data) &&
              getAfter(gymPath(gymId)).data.ownerUid == me()) ||
           validJoin(gymId, request.resource.data)
         );
         allow update: if
-          // Owner approves, removes and moves people between trainers.
+          // Owner approves, removes (which sticks: only the person can set leftSelf) and moves people between trainers.
           (isOwner(gymId) && onlyChanged(['status', 'trainerUid'])) ||
-          // Trainers can remove their own members.
-          (isTrainer(gymId) && resource.data.trainerUid == me() && onlyChanged(['status'])) ||
-          // Everyone can update their own name and photo, and leave.
-          (me() == uid && onlyChanged(['name', 'photoUrl'])) ||
-          (me() == uid && onlyChanged(['status']) && request.resource.data.status == 'removed') ||
-          // Someone who left or was removed can come back the normal way.
-          (me() == uid && resource.data.status == 'removed' && validJoin(gymId, request.resource.data));
+          // Trainers can remove their own members, and only members, and only remove (never approve).
+          (isTrainer(gymId) && resource.data.trainerUid == me() && resource.data.role == 'member' &&
+             onlyChanged(['status', 'leftSelf']) && request.resource.data.status == 'removed' &&
+             request.resource.data.get('leftSelf', false) == false) ||
+          // Everyone can update their own name and photo.
+          (me() == uid && onlyChanged(['name', 'photoUrl']) && validProfile(request.resource.data)) ||
+          // A trainer can switch to a new member code they just created.
+          (me() == uid && resource.data.role == 'trainer' && onlyChanged(['trainerCode']) &&
+             getAfter(codePath(request.resource.data.trainerCode)).data.trainerUid == me() &&
+             getAfter(codePath(request.resource.data.trainerCode)).data.gymId == gymId) ||
+          // Leaving: marked removed, and remembered as their own choice so they may come back.
+          (me() == uid && onlyChanged(['status', 'leftSelf']) && request.resource.data.status == 'removed' &&
+             request.resource.data.leftSelf == true) ||
+          // Someone who left by themselves can come back the normal way; someone removed by the gym can't.
+          (me() == uid && resource.data.status == 'removed' && resource.data.get('leftSelf', false) == true &&
+             validJoin(gymId, request.resource.data));
         allow delete: if false;
       }
 
       match /assignments/{id} {
         allow read: if activeIn(gymId) || isOwner(gymId);
+        // A trainer sends a fresh workout to one of their own active members, for yesterday onwards (time zones).
         allow create: if isTrainer(gymId) && request.resource.data.trainerUid == me() &&
           get(personPath(gymId, request.resource.data.memberUid)).data.trainerUid == me() &&
-          request.resource.data.verified == false && request.resource.data.status == 'assigned';
+          get(personPath(gymId, request.resource.data.memberUid)).data.status == 'active' &&
+          request.resource.data.verified == false && request.resource.data.status == 'assigned' &&
+          request.resource.data.get('completedAt', null) == null && request.resource.data.get('startedAt', null) == null &&
+          request.resource.data.epochDay is int && request.resource.data.epochDay >= utcDay() - 2 &&
+          newExercises(request.resource.data.exercises);
         allow update: if
           // Trainers only verify and leave notes; they can't mark a member's workout as done.
           (isTrainer(gymId) && resource.data.trainerUid == me() && onlyChanged(['verified', 'trainerNote'])) ||
-          // Members log their own sets; the workout itself (which exercises, how many) stays as given.
-          (activeIn(gymId) && resource.data.memberUid == me() &&
+          // Members log their own sets on a workout that has opened (not a future one): the same exercises and number
+          // of sets as given, every set believable, a known status, and a finish time that isn't in the future or
+          // before the workout's day.
+          (activeIn(gymId) && resource.data.memberUid == me() && resource.data.verified == false &&
              onlyChanged(['exercises', 'status', 'startedAt', 'completedAt', 'memberNote']) &&
-             request.resource.data.exercises.size() == resource.data.exercises.size());
-        allow delete: if isTrainer(gymId) && resource.data.trainerUid == me();
+             loggedExercises(request.resource.data.exercises, resource.data.exercises) &&
+             request.resource.data.status in ['assigned', 'in_progress', 'done'] &&
+             resource.data.epochDay <= utcDay() + 1 &&
+             (request.resource.data.get('completedAt', null) == null ||
+               (request.resource.data.completedAt is int &&
+                request.resource.data.completedAt <= request.time.toMillis() + 300000 &&
+                request.resource.data.completedAt >= (resource.data.epochDay - 1) * 86400000))) ||
+          // Once the coach has checked it, the member can still answer with a note.
+          (activeIn(gymId) && resource.data.memberUid == me() && onlyChanged(['memberNote']));
+        // Only a workout nobody has started can be taken back.
+        allow delete: if isTrainer(gymId) && resource.data.trainerUid == me() && resource.data.status == 'assigned';
       }
 
       match /templates/{id} {
         allow read: if activeIn(gymId);
-        allow create: if isTrainer(gymId) && request.resource.data.trainerUid == me();
-        allow update, delete: if isTrainer(gymId) && resource.data.trainerUid == me();
+        allow create: if isTrainer(gymId) && request.resource.data.trainerUid == me() && newExercises(request.resource.data.exercises);
+        allow update: if isTrainer(gymId) && resource.data.trainerUid == me() && request.resource.data.trainerUid == me() &&
+          newExercises(request.resource.data.exercises);
+        allow delete: if isTrainer(gymId) && resource.data.trainerUid == me();
       }
 
       // Monthly awards: saved once by the owner's phone, only for a month that has ended, never changed.
